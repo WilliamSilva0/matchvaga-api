@@ -97,6 +97,72 @@ def detect_country(title: str) -> str | None:
     return "exterior"
 
 
+# --- Link de candidatura ---------------------------------------------------------
+# Muitas vagas trazem uma seção "Como se candidatar" com um formulário, site, e-mail
+# ou WhatsApp. Achamos esse link para o botão "Candidatar-se" levar direto até ele.
+
+_APPLY_HEADING = re.compile(
+    r"^\s*(?:#{1,6}\s*|\*\*)\s*(?:como\s+(?:se\s+)?(?:candidatar|aplicar|inscrever)|candidatura|candidate-se|"
+    r"inscri[cç](?:[aã]o|[oõ]es)|aplica[cç][aã]o|how\s+to\s+apply|apply)\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+_NEXT_HEADING = re.compile(r"^\s*#{1,6}\s", re.MULTILINE)
+_APPLY_HINT = re.compile(r"candidat|aplicar|apply|inscrev|inscri[cç]|envie|curr[ií]culo|cv\b", re.IGNORECASE)
+_LINK = re.compile(
+    r"\]\(\s*((?:https?://|mailto:)[^\s)]+)\s*\)|((?:https?://|mailto:)[^\s<>()\[\]\"'`*]+)", re.IGNORECASE
+)
+_EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
+_IGNORED_HOSTS = ("github.com", "githubusercontent.com", "shields.io")
+
+
+def _links(text: str) -> list[str]:
+    found = []
+    for match in _LINK.finditer(text):
+        url = (match.group(1) or match.group(2)).rstrip(".,;:!?")
+        host = url.split("//", 1)[-1].split("/", 1)[0].lower()
+        if url.lower().startswith("mailto:") or not any(host.endswith(h) for h in _IGNORED_HOSTS):
+            found.append(url)
+    return found
+
+
+def _kind(url: str) -> str:
+    lowered = url.lower()
+    if lowered.startswith("mailto:"):
+        return "email"
+    if "wa.me/" in lowered or "whatsapp.com" in lowered:
+        return "whatsapp"
+    return "site"
+
+
+def _best(links: list[str]) -> tuple[str, str] | None:
+    """Prefere site/formulário; depois e-mail; por último WhatsApp."""
+    order = {"site": 0, "email": 1, "whatsapp": 2}
+    ranked = sorted(links, key=lambda url: order[_kind(url)])  # sort estável: mantém a ordem do texto
+    return (ranked[0], _kind(ranked[0])) if ranked else None
+
+
+def extract_apply_link(body: str) -> tuple[str, str] | None:
+    """Devolve (link, tipo) para se candidatar, ou None. Tipo: "site", "email" ou "whatsapp"."""
+    heading = _APPLY_HEADING.search(body)
+    if heading:
+        rest = body[heading.end() :]
+        nxt = _NEXT_HEADING.search(rest)
+        section = rest[: nxt.start()] if nxt else rest[:1500]
+        found = _best(_links(heading.group(0) + section))
+        if found:
+            return found
+        email = _EMAIL.search(section)
+        if email:
+            return f"mailto:{email.group(0)}", "email"
+    # Sem seção própria: uma linha que fala em candidatura e traz um link.
+    for line in body.splitlines():
+        if _APPLY_HINT.search(line):
+            found = _best(_links(line))
+            if found:
+                return found
+    return None
+
+
 class JobSourceError(RuntimeError):
     """Não foi possível obter vagas (e não há cache para usar)."""
 
@@ -142,6 +208,10 @@ class JobPosting:
     @property
     def display_labels(self) -> list[str]:
         return [label for label in self.labels if normalize(label) not in HIDDEN_LABELS]
+
+    @property
+    def apply(self) -> tuple[str, str] | None:
+        return extract_apply_link(self.body)
 
     @property
     def matching_text(self) -> str:
@@ -342,11 +412,14 @@ def recommend_jobs(
             continue  # nenhuma habilidade em comum: não é uma recomendação útil
 
         affinity = _affinity(result.skills_coverage or 0.0, len(result.matched) / len(resume_skills))
+        apply = posting.apply
         results.append(
             {
                 "id": posting.id,
                 "title": posting.title,
                 "url": posting.url,
+                "apply_url": apply[0] if apply else None,
+                "apply_kind": apply[1] if apply else None,
                 "created_at": posting.created_at,
                 "labels": posting.display_labels,
                 "seniority": posting.seniority,
