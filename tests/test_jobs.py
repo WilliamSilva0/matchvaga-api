@@ -323,3 +323,29 @@ def test_apply_link_prefers_email_over_company_homepage():
 
 def test_apply_link_uses_homepage_when_it_is_the_only_option():
     assert extract_apply_link("### Como se candidatar\nAcesse https://empresa.com/") == ("https://empresa.com/", "site")
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        (
+            "Venha trabalhar conosco.\n📩 Cadastre-se agora e faça parte do time!\nhttps://empresa.recruitee.com/o/dev\n",
+            ("https://empresa.recruitee.com/o/dev", "site"),
+        ),
+        (
+            "Requisitos: SQL\nEnvie seu CV com pretensão salarial para: vagas@dados.com.br",
+            ("mailto:vagas@dados.com.br", "email"),
+        ),
+        (
+            "https://empresa.gupy.io/jobs/123\n\nDescrição:\nAnalista de dados.",
+            ("https://empresa.gupy.io/jobs/123", "site"),
+        ),
+    ],
+)
+def test_apply_link_other_formats(body, expected):
+    assert extract_apply_link(body) == expected
+
+
+def test_apply_link_none_when_company_will_contact():
+    body = "Caso você seja a pessoa que procuramos, aguarde nosso contato.\nDúvidas: rh@empresa.com"
+    assert extract_apply_link(body) is None
