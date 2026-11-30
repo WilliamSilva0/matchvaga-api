@@ -12,6 +12,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Filtro "Só vagas no Brasil", marcado por padrão.
 - Catálogo ampliado de 85 para 108 habilidades: mobile (Android, iOS, Flutter, React Native), QA (Cypress,
   Selenium, Playwright, testes de API), dados (Airflow, dbt, Databricks, Tableau) e observabilidade.
+- Correção: termos sobrepostos contam uma vez só ("React Native" não conta também como "React").
 
 ## [1.2.0] - 2026-11-30
 
