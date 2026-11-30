@@ -8,3 +8,6 @@ services:
     envVars:
       - key: RATE_LIMIT_PER_MINUTE
         value: "30"
+      # Cópia das vagas gerada pelo GitHub Actions (.github/workflows/vagas.yml)
+      - key: JOBS_SNAPSHOT_URL
+        value: https://raw.githubusercontent.com/WilliamSilva0/matchvaga-api/dados/vagas.json
