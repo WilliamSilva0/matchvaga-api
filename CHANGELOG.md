@@ -12,6 +12,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Filtro "Só vagas no Brasil", marcado por padrão.
 - Catálogo ampliado de 85 para 108 habilidades: mobile (Android, iOS, Flutter, React Native), QA (Cypress,
   Selenium, Playwright, testes de API), dados (Airflow, dbt, Databricks, Tableau) e observabilidade.
+- Feedback com IA na demo online: Groq (Llama 3.3 70B) configurada no `render.yaml`; requisições com User-Agent
+  próprio, porque a Groq recusa o padrão do urllib.
+- README: aviso de que o site leva de 50 a 70 segundos para acordar no plano gratuito.
 - Correção: termos sobrepostos contam uma vez só ("React Native" não conta também como "React").
 
 ## [1.2.0] - 2026-11-30
