@@ -20,6 +20,8 @@ class Settings:
     rate_limit_per_minute: int = 30  # requisições POST por IP por minuto; 0 desativa
     jobs_repo: str = "backend-br/vagas"  # repositório público de onde vêm as vagas reais
     jobs_cache_seconds: int = 1800
+    # Cópia das vagas atualizada pelo GitHub Actions (vazio = usar só a API do GitHub)
+    jobs_snapshot_url: str | None = None
     github_token: str | None = None  # opcional: aumenta o limite da API do GitHub
 
     @property
@@ -39,5 +41,6 @@ class Settings:
             rate_limit_per_minute=int(os.getenv("RATE_LIMIT_PER_MINUTE", cls.rate_limit_per_minute)),
             jobs_repo=os.getenv("JOBS_REPO", cls.jobs_repo),
             jobs_cache_seconds=int(os.getenv("JOBS_CACHE_SECONDS", cls.jobs_cache_seconds)),
+            jobs_snapshot_url=os.getenv("JOBS_SNAPSHOT_URL") or None,
             github_token=os.getenv("GITHUB_TOKEN") or None,
         )
