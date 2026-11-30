@@ -121,7 +121,11 @@ class RecommendedJob(BaseModel):
     labels: list[str]
     seniority: str | None
     modality: str | None
-    score: int = Field(..., ge=0, le=100)
+    affinity: int = Field(
+        ..., ge=0, le=100, description="F1 entre cobertura da vaga e aproveitamento do currículo (ordena a lista)"
+    )
+    affinity_level: Literal["alta", "media", "baixa"]
+    score: int = Field(..., ge=0, le=100, description="Compatibilidade com a vaga, igual à da análise completa")
     level: Literal["alta", "media", "baixa"]
     matched_skills: list[str]
     missing_required: list[str]
