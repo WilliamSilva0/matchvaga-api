@@ -214,11 +214,20 @@ def recommend_jobs(
     remote_only: bool = False,
     limit: int = 10,
 ) -> list[dict]:
-    """Compara o currículo com cada vaga e devolve as mais compatíveis primeiro.
+    """Compara o currículo com cada vaga e devolve as de maior afinidade primeiro.
+
+    Por que não ordenar só pela compatibilidade? Ela mede quanto da VAGA o candidato
+    cobre (revocação). Uma vaga curta que cita 4 habilidades dá 50% com só 2 em comum,
+    enquanto uma vaga detalhada que cita 22 dá 40% mesmo com 9 em comum. Para recomendar,
+    olhamos também quanto do PERFIL a vaga aproveita (precisão) e combinamos as duas
+    com a média harmônica (F1), como em sistemas de busca e recomendação:
+
+        afinidade = 2 * cobertura * aproveitamento / (cobertura + aproveitamento)
 
     Filtro de nível: vagas sem nível informado continuam aparecendo, porque muitas
     empresas não marcam o nível e o candidato pode decidir pelo texto.
     """
+    resume_skills = matcher.extractor.extract(resume_text)
     results = []
     for posting in postings:
         if levels and posting.seniority is not None and posting.seniority not in levels:
@@ -227,9 +236,10 @@ def recommend_jobs(
             continue
 
         result = matcher.match(resume_text, posting.matching_text)
-        if not result.matched:
+        if not result.matched or not resume_skills:
             continue  # nenhuma habilidade em comum: não é uma recomendação útil
 
+        affinity = _affinity(result.skills_coverage or 0.0, len(result.matched) / len(resume_skills))
         results.append(
             {
                 "id": posting.id,
@@ -239,6 +249,8 @@ def recommend_jobs(
                 "labels": posting.display_labels,
                 "seniority": posting.seniority,
                 "modality": posting.modality,
+                "affinity": affinity,
+                "affinity_level": _affinity_level(affinity),
                 "score": result.score,
                 "level": result.level,
                 "matched_skills": [r.skill.name for r in result.matched],
@@ -248,7 +260,21 @@ def recommend_jobs(
             }
         )
 
-    # Maior nota primeiro; no empate, a vaga mais recente.
+    # Maior afinidade primeiro; empate: maior compatibilidade; depois a vaga mais recente.
     results.sort(key=lambda r: r["created_at"], reverse=True)
-    results.sort(key=lambda r: r["score"], reverse=True)  # sort é estável: mantém o desempate
+    results.sort(key=lambda r: (r["affinity"], r["score"]), reverse=True)  # sort estável
     return results[:limit]
+
+
+def _affinity(coverage: float, utilization: float) -> int:
+    if coverage + utilization == 0:
+        return 0
+    return round(100 * 2 * coverage * utilization / (coverage + utilization))
+
+
+def _affinity_level(affinity: int) -> str:
+    if affinity >= 55:
+        return "alta"
+    if affinity >= 30:
+        return "media"
+    return "baixa"
