@@ -54,7 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else None
     )
     app.state.job_source = GitHubJobSource(
-        repo=settings.jobs_repo,
+        repos=settings.jobs_repos,
         token=settings.github_token,
         snapshot_url=settings.jobs_snapshot_url,
         cache_seconds=settings.jobs_cache_seconds,

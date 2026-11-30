@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,18 @@ class Settings:
     llm_base_url: str = "https://api.openai.com/v1"
     llm_timeout_seconds: float = 20.0
     rate_limit_per_minute: int = 30  # requisições POST por IP por minuto; 0 desativa
-    jobs_repo: str = "backend-br/vagas"  # repositório público de onde vêm as vagas reais
+    # Repositórios públicos de vagas (issues) de comunidades brasileiras
+    jobs_repos: tuple[str, ...] = (
+        "backend-br/vagas",
+        "soujava/vagas-java",
+        "phpdevbr/vagas",
+        "frontendbr/vagas",
+        "react-brasil/vagas",
+        "datascience-br/vagas",
+        "qa-brasil/vagas",
+        "androiddevbr/vagas",
+        "CocoaHeadsBrasil/vagas",
+    )
     jobs_cache_seconds: int = 1800
     # Cópia das vagas atualizada pelo GitHub Actions (vazio = usar só a API do GitHub)
     jobs_snapshot_url: str | None = None
@@ -39,7 +50,7 @@ class Settings:
             llm_base_url=os.getenv("LLM_BASE_URL", cls.llm_base_url),
             llm_timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", cls.llm_timeout_seconds)),
             rate_limit_per_minute=int(os.getenv("RATE_LIMIT_PER_MINUTE", cls.rate_limit_per_minute)),
-            jobs_repo=os.getenv("JOBS_REPO", cls.jobs_repo),
+            jobs_repos=tuple(r.strip() for r in os.getenv("JOBS_REPOS", "").split(",") if r.strip()) or cls.jobs_repos,
             jobs_cache_seconds=int(os.getenv("JOBS_CACHE_SECONDS", cls.jobs_cache_seconds)),
             jobs_snapshot_url=os.getenv("JOBS_SNAPSHOT_URL") or None,
             github_token=os.getenv("GITHUB_TOKEN") or None,
