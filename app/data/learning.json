@@ -1,0 +1,670 @@
+{
+ "_comment": "Recursos gratuitos e oficiais por habilidade. 'hours' é uma estimativa para chegar ao nível básico.",
+ "skills": {
+  "Python": {
+   "hours": 30,
+   "resources": [
+    {
+     "title": "Tutorial oficial do Python (pt-BR)",
+     "url": "https://docs.python.org/pt-br/3/tutorial/"
+    }
+   ],
+   "project": "Um script que lê um CSV e gera um relatório com totais e médias"
+  },
+  "Java": {
+   "hours": 40,
+   "resources": [
+    {
+     "title": "Learn Java (dev.java)",
+     "url": "https://dev.java/learn/"
+    }
+   ],
+   "project": "Um sistema de cadastro em linha de comando com classes e listas"
+  },
+  "JavaScript": {
+   "hours": 30,
+   "resources": [
+    {
+     "title": "Guia de JavaScript (MDN)",
+     "url": "https://developer.mozilla.org/pt-BR/docs/Web/JavaScript/Guide"
+    }
+   ],
+   "project": "Uma lista de tarefas no navegador que salva os dados no localStorage"
+  },
+  "TypeScript": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "TypeScript Handbook",
+     "url": "https://www.typescriptlang.org/docs/handbook/intro.html"
+    }
+   ],
+   "project": "Converter um projeto seu de JavaScript para TypeScript"
+  },
+  "C#": {
+   "hours": 35,
+   "resources": [
+    {
+     "title": "Documentação de C# (Microsoft Learn)",
+     "url": "https://learn.microsoft.com/pt-br/dotnet/csharp/"
+    }
+   ],
+   "project": "Uma API simples de produtos com ASP.NET"
+  },
+  "Go": {
+   "hours": 25,
+   "resources": [
+    {
+     "title": "A Tour of Go",
+     "url": "https://go.dev/tour/"
+    }
+   ],
+   "project": "Um servidor HTTP que responde JSON"
+  },
+  "Rust": {
+   "hours": 40,
+   "resources": [
+    {
+     "title": "The Rust Programming Language",
+     "url": "https://doc.rust-lang.org/book/"
+    }
+   ],
+   "project": "Uma ferramenta de linha de comando que conta palavras de um arquivo"
+  },
+  "PHP": {
+   "hours": 25,
+   "resources": [
+    {
+     "title": "Manual do PHP",
+     "url": "https://www.php.net/manual/pt_BR/tutorial.php"
+    }
+   ],
+   "project": "Um formulário de contato que grava em banco de dados"
+  },
+  "FastAPI": {
+   "hours": 12,
+   "resources": [
+    {
+     "title": "Tutorial do FastAPI (pt)",
+     "url": "https://fastapi.tiangolo.com/pt/tutorial/"
+    }
+   ],
+   "project": "Uma API de tarefas com CRUD, validação e testes"
+  },
+  "Django": {
+   "hours": 25,
+   "resources": [
+    {
+     "title": "Tutorial oficial do Django",
+     "url": "https://docs.djangoproject.com/en/stable/intro/tutorial01/"
+    }
+   ],
+   "project": "Um blog com login, posts e painel admin"
+  },
+  "Flask": {
+   "hours": 12,
+   "resources": [
+    {
+     "title": "Tutorial oficial do Flask",
+     "url": "https://flask.palletsprojects.com/en/stable/tutorial/"
+    }
+   ],
+   "project": "Uma API pequena com duas rotas e banco SQLite"
+  },
+  "Spring Boot": {
+   "hours": 30,
+   "resources": [
+    {
+     "title": "Guia: Building a RESTful Web Service",
+     "url": "https://spring.io/guides/gs/rest-service"
+    }
+   ],
+   "project": "Uma API REST de cadastro de clientes com banco H2"
+  },
+  "Node.js": {
+   "hours": 20,
+   "resources": [
+    {
+     "title": "Learn Node.js",
+     "url": "https://nodejs.org/en/learn"
+    }
+   ],
+   "project": "Uma API com Express que lista e cadastra itens"
+  },
+  ".NET": {
+   "hours": 30,
+   "resources": [
+    {
+     "title": "Documentação do .NET (Microsoft Learn)",
+     "url": "https://learn.microsoft.com/pt-br/dotnet/"
+    }
+   ],
+   "project": "Uma Web API com ASP.NET Core e Entity Framework"
+  },
+  "Laravel": {
+   "hours": 25,
+   "resources": [
+    {
+     "title": "Documentação do Laravel",
+     "url": "https://laravel.com/docs"
+    }
+   ],
+   "project": "Um CRUD de produtos com autenticação"
+  },
+  "APIs REST": {
+   "hours": 10,
+   "resources": [
+    {
+     "title": "Visão geral do HTTP (MDN)",
+     "url": "https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Overview"
+    },
+    {
+     "title": "Roadmap de design de APIs",
+     "url": "https://roadmap.sh/api-design"
+    }
+   ],
+   "project": "Documentar e implementar uma API com GET, POST, PUT e DELETE e códigos HTTP corretos"
+  },
+  "GraphQL": {
+   "hours": 12,
+   "resources": [
+    {
+     "title": "Aprenda GraphQL",
+     "url": "https://graphql.org/learn/"
+    }
+   ],
+   "project": "Expor os dados de uma API sua também via GraphQL"
+  },
+  "Microsserviços": {
+   "hours": 20,
+   "resources": [
+    {
+     "title": "Microservices.io",
+     "url": "https://microservices.io/"
+    }
+   ],
+   "project": "Separar um projeto em dois serviços que conversam por HTTP"
+  },
+  "Mensageria": {
+   "hours": 12,
+   "resources": [
+    {
+     "title": "Tutoriais do RabbitMQ",
+     "url": "https://www.rabbitmq.com/tutorials"
+    }
+   ],
+   "project": "Uma fila que processa tarefas em segundo plano"
+  },
+  "Autenticação (JWT/OAuth)": {
+   "hours": 8,
+   "resources": [
+    {
+     "title": "Introdução ao JWT",
+     "url": "https://jwt.io/introduction"
+    }
+   ],
+   "project": "Adicionar login com token JWT a uma API sua"
+  },
+  "SQL": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "SQLBolt (exercícios interativos)",
+     "url": "https://sqlbolt.com/"
+    }
+   ],
+   "project": "Modelar um banco de biblioteca e escrever 10 consultas com JOIN e GROUP BY"
+  },
+  "PostgreSQL": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "Tutorial oficial do PostgreSQL",
+     "url": "https://www.postgresql.org/docs/current/tutorial.html"
+    }
+   ],
+   "project": "Migrar um projeto seu de SQLite para PostgreSQL"
+  },
+  "MySQL": {
+   "hours": 12,
+   "resources": [
+    {
+     "title": "Tutorial do MySQL",
+     "url": "https://dev.mysql.com/doc/refman/8.0/en/tutorial.html"
+    }
+   ],
+   "project": "Criar um banco com chaves estrangeiras e consultas com JOIN"
+  },
+  "MongoDB": {
+   "hours": 12,
+   "resources": [
+    {
+     "title": "MongoDB University",
+     "url": "https://learn.mongodb.com/"
+    }
+   ],
+   "project": "Uma API que guarda documentos JSON no MongoDB"
+  },
+  "Redis": {
+   "hours": 6,
+   "resources": [
+    {
+     "title": "Roadmap de Redis",
+     "url": "https://roadmap.sh/redis"
+    }
+   ],
+   "project": "Colocar cache com Redis em uma rota lenta de uma API sua"
+  },
+  "NoSQL": {
+   "hours": 8,
+   "resources": [
+    {
+     "title": "MongoDB University",
+     "url": "https://learn.mongodb.com/"
+    }
+   ],
+   "project": "Comparar o mesmo cadastro em SQL e em um banco de documentos"
+  },
+  "ORM": {
+   "hours": 8,
+   "resources": [
+    {
+     "title": "Tutorial do SQLAlchemy",
+     "url": "https://docs.sqlalchemy.org/en/20/tutorial/"
+    }
+   ],
+   "project": "Trocar o SQL escrito à mão de um projeto por um ORM"
+  },
+  "Docker": {
+   "hours": 10,
+   "resources": [
+    {
+     "title": "Docker: Get started",
+     "url": "https://docs.docker.com/get-started/"
+    }
+   ],
+   "project": "Criar um Dockerfile e um docker-compose para um projeto seu"
+  },
+  "Kubernetes": {
+   "hours": 20,
+   "resources": [
+    {
+     "title": "Kubernetes Basics",
+     "url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/"
+    }
+   ],
+   "project": "Rodar sua API em um cluster local com minikube"
+  },
+  "AWS": {
+   "hours": 20,
+   "resources": [
+    {
+     "title": "Roadmap de AWS",
+     "url": "https://roadmap.sh/aws"
+    }
+   ],
+   "project": "Publicar uma API sua na AWS no nível gratuito"
+  },
+  "Azure": {
+   "hours": 20,
+   "resources": [
+    {
+     "title": "Treinamentos de Azure (Microsoft Learn)",
+     "url": "https://learn.microsoft.com/pt-br/training/azure/"
+    }
+   ],
+   "project": "Publicar uma aplicação no Azure App Service"
+  },
+  "Google Cloud": {
+   "hours": 20,
+   "resources": [
+    {
+     "title": "Treinamentos do Google Cloud",
+     "url": "https://cloud.google.com/learn/training"
+    }
+   ],
+   "project": "Publicar uma API no Cloud Run"
+  },
+  "CI/CD": {
+   "hours": 8,
+   "resources": [
+    {
+     "title": "Documentação do GitHub Actions",
+     "url": "https://docs.github.com/en/actions"
+    }
+   ],
+   "project": "Um workflow que roda os testes a cada push"
+  },
+  "Linux": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "Linux Journey",
+     "url": "https://linuxjourney.com/"
+    }
+   ],
+   "project": "Configurar e rodar sua aplicação em uma máquina Linux só pelo terminal"
+  },
+  "Git": {
+   "hours": 8,
+   "resources": [
+    {
+     "title": "Livro Pro Git (pt-BR)",
+     "url": "https://git-scm.com/book/pt-br/v2"
+    }
+   ],
+   "project": "Trabalhar em um projeto com branches e pull requests"
+  },
+  "Terraform": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "Tutoriais do Terraform",
+     "url": "https://developer.hashicorp.com/terraform/tutorials"
+    }
+   ],
+   "project": "Criar a infraestrutura de um projeto com código"
+  },
+  "Machine Learning": {
+   "hours": 40,
+   "resources": [
+    {
+     "title": "Machine Learning Crash Course (Google)",
+     "url": "https://developers.google.com/machine-learning/crash-course"
+    }
+   ],
+   "project": "Um modelo que prevê preços de imóveis com um dataset público"
+  },
+  "Deep Learning": {
+   "hours": 50,
+   "resources": [
+    {
+     "title": "Practical Deep Learning (fast.ai)",
+     "url": "https://course.fast.ai/"
+    }
+   ],
+   "project": "Um classificador de imagens com transfer learning"
+  },
+  "NLP": {
+   "hours": 30,
+   "resources": [
+    {
+     "title": "Curso de LLM/NLP (Hugging Face)",
+     "url": "https://huggingface.co/learn/llm-course"
+    }
+   ],
+   "project": "Um classificador de sentimento de avaliações em português"
+  },
+  "LLMs": {
+   "hours": 20,
+   "resources": [
+    {
+     "title": "Curso de LLM (Hugging Face)",
+     "url": "https://huggingface.co/learn/llm-course"
+    }
+   ],
+   "project": "Um chatbot que responde com base em um documento seu"
+  },
+  "RAG": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "Curso de LLM (Hugging Face)",
+     "url": "https://huggingface.co/learn/llm-course"
+    }
+   ],
+   "project": "Um sistema de perguntas e respostas sobre PDFs com busca vetorial"
+  },
+  "Engenharia de prompt": {
+   "hours": 6,
+   "resources": [
+    {
+     "title": "Guia de prompt engineering (Anthropic)",
+     "url": "https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview"
+    }
+   ],
+   "project": "Comparar 3 versões de prompt para a mesma tarefa e medir os resultados"
+  },
+  "APIs de IA (OpenAI/Anthropic)": {
+   "hours": 8,
+   "resources": [
+    {
+     "title": "Documentação da API do Claude",
+     "url": "https://docs.claude.com/"
+    }
+   ],
+   "project": "Adicionar um recurso de IA a uma API sua, com fallback se a IA falhar"
+  },
+  "LangChain": {
+   "hours": 12,
+   "resources": [
+    {
+     "title": "Documentação do LangChain",
+     "url": "https://docs.langchain.com/oss/python/langchain/overview"
+    }
+   ],
+   "project": "Um pipeline que resume documentos longos"
+  },
+  "Embeddings e bancos vetoriais": {
+   "hours": 10,
+   "resources": [
+    {
+     "title": "Curso de LLM (Hugging Face)",
+     "url": "https://huggingface.co/learn/llm-course"
+    }
+   ],
+   "project": "Busca semântica em uma lista de textos com embeddings"
+  },
+  "scikit-learn": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "Tutoriais do scikit-learn",
+     "url": "https://scikit-learn.org/stable/tutorial/index.html"
+    }
+   ],
+   "project": "Classificar dados do dataset Iris e comparar dois modelos"
+  },
+  "Pandas": {
+   "hours": 12,
+   "resources": [
+    {
+     "title": "Pandas: Getting started",
+     "url": "https://pandas.pydata.org/docs/getting_started/index.html"
+    }
+   ],
+   "project": "Analisar um dataset público e gerar 3 gráficos"
+  },
+  "Power BI": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "Treinamentos de Power BI (Microsoft Learn)",
+     "url": "https://learn.microsoft.com/pt-br/training/powerplatform/power-bi"
+    }
+   ],
+   "project": "Um painel com indicadores de uma planilha de vendas"
+  },
+  "HTML": {
+   "hours": 10,
+   "resources": [
+    {
+     "title": "Aprenda desenvolvimento web (MDN)",
+     "url": "https://developer.mozilla.org/pt-BR/docs/Learn"
+    }
+   ],
+   "project": "Uma página pessoal acessível e semântica"
+  },
+  "CSS": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "Aprenda desenvolvimento web (MDN)",
+     "url": "https://developer.mozilla.org/pt-BR/docs/Learn"
+    }
+   ],
+   "project": "Deixar sua página pessoal responsiva com Flexbox e Grid"
+  },
+  "React": {
+   "hours": 25,
+   "resources": [
+    {
+     "title": "Aprenda React",
+     "url": "https://react.dev/learn"
+    }
+   ],
+   "project": "Uma interface que consome uma API sua"
+  },
+  "Testes automatizados": {
+   "hours": 8,
+   "resources": [
+    {
+     "title": "pytest: Get started",
+     "url": "https://docs.pytest.org/en/stable/getting-started.html"
+    }
+   ],
+   "project": "Escrever testes para as funções principais de um projeto seu"
+  },
+  "TDD": {
+   "hours": 8,
+   "resources": [
+    {
+     "title": "pytest: Get started",
+     "url": "https://docs.pytest.org/en/stable/getting-started.html"
+    }
+   ],
+   "project": "Implementar uma função nova escrevendo o teste antes"
+  },
+  "Estruturas de dados e algoritmos": {
+   "hours": 40,
+   "resources": [
+    {
+     "title": "Beecrowd (exercícios)",
+     "url": "https://www.beecrowd.com.br/"
+    },
+    {
+     "title": "Roadmap de Ciência da Computação",
+     "url": "https://roadmap.sh/computer-science"
+    }
+   ],
+   "project": "Resolver 30 exercícios de listas, pilhas, filas e ordenação"
+  },
+  "Design Patterns": {
+   "hours": 12,
+   "resources": [
+    {
+     "title": "Padrões de projeto (Refactoring.Guru)",
+     "url": "https://refactoring.guru/pt-br/design-patterns"
+    }
+   ],
+   "project": "Refatorar um projeto seu aplicando Strategy ou Repository"
+  },
+  "Clean Code e SOLID": {
+   "hours": 10,
+   "resources": [
+    {
+     "title": "Refactoring.Guru",
+     "url": "https://refactoring.guru/pt-br/refactoring"
+    }
+   ],
+   "project": "Refatorar um projeto antigo seu e explicar as mudanças no README"
+  },
+  "Metodologias ágeis": {
+   "hours": 6,
+   "resources": [
+    {
+     "title": "Guia do Scrum",
+     "url": "https://scrumguides.org/"
+    }
+   ],
+   "project": "Organizar um projeto em sprints com um quadro Kanban no GitHub Projects"
+  },
+  "Inglês": {
+   "hours": 60,
+   "resources": [
+    {
+     "title": "BBC Learning English",
+     "url": "https://www.bbc.co.uk/learningenglish/"
+    }
+   ],
+   "project": "Ler a documentação oficial de uma ferramenta em inglês e escrever um resumo"
+  }
+ },
+ "categories": {
+  "Linguagens": {
+   "hours": 30,
+   "resources": [
+    {
+     "title": "Roadmaps de desenvolvimento",
+     "url": "https://roadmap.sh/"
+    }
+   ],
+   "project": "Um projeto pequeno publicado no GitHub usando {skill}"
+  },
+  "Back-end": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "Roadmap de back-end",
+     "url": "https://roadmap.sh/backend"
+    }
+   ],
+   "project": "Uma API pequena usando {skill}"
+  },
+  "Bancos de dados": {
+   "hours": 10,
+   "resources": [
+    {
+     "title": "Roadmap de SQL",
+     "url": "https://roadmap.sh/sql"
+    }
+   ],
+   "project": "Usar {skill} em um projeto seu"
+  },
+  "Cloud e DevOps": {
+   "hours": 12,
+   "resources": [
+    {
+     "title": "Roadmap de DevOps",
+     "url": "https://roadmap.sh/devops"
+    }
+   ],
+   "project": "Aplicar {skill} em um projeto que você já tem"
+  },
+  "Dados e IA": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "Roadmap de AI Engineer",
+     "url": "https://roadmap.sh/ai-engineer"
+    }
+   ],
+   "project": "Um notebook usando {skill} com um dataset público"
+  },
+  "Front-end": {
+   "hours": 15,
+   "resources": [
+    {
+     "title": "Roadmap de front-end",
+     "url": "https://roadmap.sh/frontend"
+    }
+   ],
+   "project": "Uma interface simples com {skill}"
+  },
+  "Boas práticas": {
+   "hours": 8,
+   "resources": [
+    {
+     "title": "Roadmap de Ciência da Computação",
+     "url": "https://roadmap.sh/computer-science"
+    }
+   ],
+   "project": "Aplicar {skill} em um projeto seu e explicar no README"
+  },
+  "Comportamentais": {
+   "hours": 0,
+   "resources": [],
+   "project": "Escreva no currículo um exemplo concreto em que você usou {skill}"
+  }
+ }
+}
