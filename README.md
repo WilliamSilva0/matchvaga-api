@@ -7,6 +7,7 @@
 
 **API de IA que analisa a compatibilidade entre um currículo e uma vaga de tecnologia e explica o resultado:**
 quais habilidades batem, o que falta (obrigatório x diferencial) e o que o candidato pode fazer para melhorar.
+Também **recomenda vagas reais abertas**, ordenadas pela compatibilidade com o currículo.
 
 Construí este projeto enquanto procuro meu primeiro estágio: queria entender, na prática, como um
 sistema de triagem lê um currículo e transformar isso em feedback útil para estudantes como eu.
@@ -23,7 +24,9 @@ sistema de triagem lê um currículo e transformar isso em feedback útil para e
 
 ## ✨ Funcionalidades
 
+- **Vagas reais recomendadas**: lê as vagas abertas de [backend-br/vagas](https://github.com/backend-br/vagas) pela API do GitHub, compara cada uma com o currículo e devolve as mais compatíveis, com filtros de nível e de trabalho remoto.
 - **Nota de compatibilidade (0–100) explicável**: cada ponto da nota pode ser rastreado até uma habilidade ou termo.
+- **A vaga marcada**: a interface destaca no próprio texto da vaga o que o candidato já tem e o que falta, como um marca-texto.
 - **Leitura inteligente da vaga**: separa *Requisitos*, *Diferenciais* e *Benefícios* (ex.: "curso de inglês" nos benefícios não vira requisito).
 - **Extração de 85 habilidades** técnicas e comportamentais, tratando casos difíceis (`C#` ≠ `C`, `JavaScript` ≠ `Java`) e **habilidades implícitas** (quem sabe PostgreSQL sabe SQL; quem usa FastAPI sabe Python).
 - **Upload de currículo em PDF**.
@@ -32,7 +35,7 @@ sistema de triagem lê um currículo e transformar isso em feedback útil para e
 - **Histórico e estatísticas**: quais habilidades mais faltam nos currículos analisados.
 - **Segurança**: autenticação opcional por API key e limite de requisições por IP (rate limiting com janela deslizante, implementado do zero).
 - **Ferramenta de linha de comando**: o mesmo motor roda no terminal, sem servidor.
-- **Qualidade**: 80+ testes automatizados, lint, Docker e CI no GitHub Actions.
+- **Qualidade**: 100+ testes automatizados, lint, Docker e CI no GitHub Actions.
 
 ## 🧠 Como a IA funciona
 
@@ -62,6 +65,11 @@ nota = 100 × (0,80 × cobertura_de_habilidades + 0,20 × similaridade_textual)
 
 - **Cobertura de habilidades**: pesos 1,0 para requisitos obrigatórios e 0,5 para diferenciais.
 - **Similaridade textual**: cosseno entre vetores *bag-of-words* com TF sublinear (`1 + log(tf)`), normalizado.
+
+**Recomendação de vagas:** a API busca as vagas abertas no GitHub (com cache de 30 minutos e requisições
+condicionais por ETag, que não gastam o limite da API), transforma as labels de tecnologia em requisitos e roda
+o mesmo motor para cada vaga. Se o GitHub estiver fora do ar, devolve a última lista boa, marcada como
+desatualizada.
 
 Por que não usar só um LLM? Porque um motor determinístico é **grátis, rápido, testável e auditável**: o
 mesmo currículo sempre recebe a mesma nota, e dá para explicar o porquê. O LLM entra onde ele é melhor:
@@ -115,6 +123,8 @@ LLM_MODEL=llama3.2
 |---|---|---|
 | `POST` | `/api/v1/analyses` | Analisa currículo (texto) x vaga |
 | `POST` | `/api/v1/analyses/pdf` | Mesma análise com currículo em PDF |
+| `POST` | `/api/v1/jobs/recommendations` | Vagas reais abertas, ordenadas pela compatibilidade |
+| `POST` | `/api/v1/resumes/text` | Extrai o texto de um currículo em PDF |
 | `GET` | `/api/v1/analyses` | Histórico (paginado com `limit` e `offset`) |
 | `GET` | `/api/v1/analyses/{id}` | Busca uma análise |
 | `POST` | `/api/v1/skills/extract` | Extrai habilidades de qualquer texto |
@@ -176,7 +186,7 @@ app/
 ├── config.py            # configuração por variáveis de ambiente
 ├── api/                 # camada HTTP: rotas, schemas (Pydantic), dependências
 ├── cli.py               # ferramenta de linha de comando
-├── services/            # regras de negócio (análise), leitura de PDF e rate limiting
+├── services/            # análise, vagas reais (jobs.py), leitura de PDF e rate limiting
 ├── core/                # motor de IA, sem dependência de framework
 │   ├── text.py          #   normalização, tokenização, mascaramento de dados pessoais
 │   ├── skills.py        #   extração de habilidades
@@ -213,6 +223,8 @@ confirmar. O Render constrói a imagem Docker, usa o plano gratuito e monitora a
 - [x] Rate limiting por IP
 - [x] Ferramenta de linha de comando
 - [x] Deploy com um clique (Render Blueprint)
+- [x] Recomendação de vagas reais (GitHub API com cache e ETag)
+- [x] Interface com abas, envio de PDF e vaga marcada
 - [ ] Embeddings semânticos (ex.: `sentence-transformers`) para entender sinônimos ("back-end" ≈ "servidor")
 - [ ] PostgreSQL + migrations com Alembic
 - [ ] Rate limiting distribuído com Redis (para rodar em vários servidores)
@@ -233,4 +245,5 @@ Veja o histórico de versões em [CHANGELOG.md](CHANGELOG.md).
 posting (0–100), explains matched and missing skills (required vs. nice-to-have) and gives actionable
 feedback. It uses a from-scratch, explainable NLP engine (dictionary-based skill extraction + cosine
 similarity), with optional LLM feedback through any OpenAI-compatible API, PII redaction before external
-calls, per-IP rate limiting, a CLI, SQLite persistence, Docker, one-click Render deploy and CI.</sub>
+calls, per-IP rate limiting, a CLI, SQLite persistence, Docker, one-click Render deploy and CI. It also
+recommends real open jobs from github.com/backend-br/vagas, ranked by match score.</sub>
