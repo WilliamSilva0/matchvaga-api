@@ -1,0 +1,63 @@
+import pytest
+
+from app.core.skills import SkillExtractor
+
+
+def names(extractor, text: str) -> set[str]:
+    return {s.name for s in extractor.extract(text)}
+
+
+def test_catalog_loads(extractor):
+    assert extractor.size >= 80
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Sei Python e FastAPI", {"Python", "FastAPI"}),
+        ("Projetos em C++ e C#", {"C++", "C#"}),
+        ("Back-end com Node.js e Express", {"Node.js", "Express"}),
+        ("Banco PostgreSQL (Postgres)", {"PostgreSQL"}),
+        ("Inglês avançado", {"Inglês"}),
+        ("Construí APIs RESTful", {"APIs REST"}),
+        ("Arquitetura de microsserviços", {"Microsserviços"}),
+        ("Uso de embeddings com pgvector", {"Embeddings e bancos vetoriais"}),
+    ],
+)
+def test_extracts_expected_skills(extractor, text, expected):
+    assert expected <= names(extractor, text)
+
+
+@pytest.mark.parametrize(
+    ("text", "not_expected"),
+    [
+        ("Banco NoSQL", "SQL"),  # "sql" dentro de "nosql" não conta
+        ("Domino JavaScript", "Java"),  # "java" dentro de "javascript" não conta
+        ("Linguagem C# no back-end", "C"),  # C# não é C
+        ("Funções lambda em Python", "AWS"),  # "lambda" sozinho não é AWS
+        ("Uso o HTML semântico", "Machine Learning"),  # "ml" dentro de "html"
+    ],
+)
+def test_avoids_false_positives(extractor, text, not_expected):
+    assert not_expected not in names(extractor, text)
+
+
+def test_custom_catalog():
+    extractor = SkillExtractor([{"name": "Cobol", "category": "Legado", "aliases": ["cobol"]}])
+    assert {s.name for s in extractor.extract("Mantenho sistemas em COBOL")} == {"Cobol"}
+
+
+def test_implied_skills(extractor):
+    found = names(extractor, "Projetos com FastAPI e PostgreSQL")
+    assert {"FastAPI", "Python", "PostgreSQL", "SQL"} <= found
+
+
+def test_implied_skills_do_not_go_backwards(extractor):
+    assert "PostgreSQL" not in names(extractor, "Sei SQL")
+
+
+def test_implies_with_unknown_target_fails_fast():
+    import pytest
+
+    with pytest.raises(KeyError):
+        SkillExtractor([{"name": "A", "category": "X", "aliases": ["a"], "implies": ["Inexistente"]}])
