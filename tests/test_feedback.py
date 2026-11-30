@@ -62,3 +62,24 @@ def test_llm_feedback_falls_back_on_network_error(result, example_resume, exampl
 def test_llm_feedback_falls_back_on_invalid_json(result, example_resume, example_job):
     llm = LLMFeedback(api_key="k", model="m", post_json=_fake_llm("não sei responder", []))
     assert llm.generate(result, example_resume, example_job).source == "rules"
+
+
+def test_http_request_sends_custom_user_agent(monkeypatch):
+    import io
+    import json
+
+    from app.core import feedback
+
+    seen = {}
+
+    def fake_urlopen(request, timeout):
+        seen["ua"] = request.get_header("User-agent")
+        seen["auth"] = request.get_header("Authorization")
+        return io.BytesIO(json.dumps({"ok": True}).encode())
+
+    monkeypatch.setattr(feedback.urllib.request, "urlopen", fake_urlopen)
+    assert feedback._urllib_post_json("https://x/v1/chat/completions", {}, {"Authorization": "Bearer k"}, 1) == {
+        "ok": True
+    }
+    assert seen["ua"].startswith("MatchVaga/")
+    assert seen["auth"] == "Bearer k"
