@@ -1,4 +1,4 @@
-from app.core.text import light_stem, normalize, redact_pii, tokenize
+from app.core.text import light_stem, normalize, normalize_with_map, redact_pii, tokenize
 
 
 def test_normalize_removes_accents_and_lowercases():
@@ -30,3 +30,11 @@ def test_redact_pii_masks_email_phone_and_cpf():
     assert "123.456.789-09" not in redacted
     assert "[EMAIL]" in redacted and "[TELEFONE]" in redacted and "[CPF]" in redacted
     assert "Python e SQL" in redacted
+
+
+def test_normalize_with_map_keeps_original_positions():
+    text = "Ação: Inglês"
+    normalized, index = normalize_with_map(text)
+    assert normalized == "acao: ingles"
+    start = normalized.index("ingles")
+    assert text[index[start] : index[start + len("ingles") - 1] + 1] == "Inglês"

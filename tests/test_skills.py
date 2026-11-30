@@ -61,3 +61,14 @@ def test_implies_with_unknown_target_fails_fast():
 
     with pytest.raises(KeyError):
         SkillExtractor([{"name": "A", "category": "X", "aliases": ["a"], "implies": ["Inexistente"]}])
+
+
+def test_find_spans_maps_to_original_text_with_accents(extractor):
+    text = "Requisitos: Inglês, Node.js e C# (ação rápida)"
+    found = {text[s.start : s.end]: s.skill.name for s in extractor.find_spans(text)}
+    assert found == {"Inglês": "Inglês", "Node.js": "Node.js", "C#": "C#"}
+
+
+def test_find_spans_keeps_longest_overlap(extractor):
+    spans = extractor.find_spans("Back-end com node.js")
+    assert [(s.skill.name) for s in spans] == ["Node.js"]  # sem o "js" de JavaScript por dentro

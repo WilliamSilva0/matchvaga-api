@@ -17,7 +17,20 @@ def test_analyze_saves_and_returns_id(service, example_resume, example_job):
     saved = service.analyze(example_resume, example_job)
     assert saved["id"]
     assert saved["feedback"]["source"] == "rules"
-    assert service.repository.get(saved["id"]) == saved
+    highlights = saved.pop("job_highlights")
+    assert highlights  # devolvidas na resposta...
+    assert service.repository.get(saved["id"]) == saved  # ...mas não salvas no banco
+
+
+def test_highlights_point_to_the_original_text(service, example_resume, example_job):
+    highlights = service.analyze(example_resume, example_job)["job_highlights"]
+    marked = {(example_job[h["start"] : h["end"]], h["status"]) for h in highlights}
+    assert ("Python", "tem") in marked
+    assert ("Docker", "falta_desejavel") in marked
+    assert ("Scrum", "falta_obrigatoria") in marked
+    # "curso de inglês" está em Benefícios: não é requisito, então não é marcado
+    beneficios = example_job.index("Benefícios")
+    assert all(h["start"] < beneficios for h in highlights)
 
 
 def test_resume_text_is_not_stored(service, example_resume, example_job):

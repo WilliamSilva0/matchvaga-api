@@ -1,0 +1,153 @@
+import pytest
+
+from app.services.jobs import GitHubJobSource, JobPosting, JobSourceError, _parse_issue, recommend_jobs
+
+
+def issue(number, title, body, labels, created="2026-11-20T10:00:00Z", **extra):
+    return {
+        "number": number,
+        "title": title,
+        "html_url": f"https://github.com/backend-br/vagas/issues/{number}",
+        "body": body,
+        "labels": [{"name": name} for name in labels],
+        "created_at": created,
+        **extra,
+    }
+
+
+ISSUES = [
+    issue(1, "Estágio Back-end Python", "## Requisitos\n- Python\n- SQL\n- Git", ["Estagiário", "Remoto", "Python"]),
+    issue(2, "Dev Java Sênior", "## Requisitos\n- Java\n- Spring Boot\n- Kubernetes", ["Sênior", "Presencial"]),
+    issue(3, "[Remote] Backend Engineer", "Requirements: Python, FastAPI, Docker", ["Remoto", "verificada"]),
+    issue(4, "Vaga recusada", "Python", ["triagem-recusada"]),
+    issue(5, "PR, não vaga", "Python", [], pull_request={"url": "x"}),
+    issue(6, "Vaga Júnior PHP", "Requisitos: PHP e Laravel", ["Júnior", "Híbrido"]),
+]
+
+RESUME = "Estudante de Computação. Projetos em Python, FastAPI, SQL, Docker e Git. github.com/fulano"
+
+
+class FakeGitHub:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def __call__(self, url, headers, timeout):
+        self.calls.append({"url": url, "headers": headers})
+        response = self.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+
+class Clock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.fixture
+def postings():
+    return [p for p in map(_parse_issue, ISSUES) if p is not None]
+
+
+def test_parse_skips_pull_requests_and_rejected_postings(postings):
+    assert [p.id for p in postings] == [1, 2, 3, 6]
+
+
+def test_posting_reads_level_and_modality_from_labels(postings):
+    by_id = {p.id: p for p in postings}
+    assert (by_id[1].seniority, by_id[1].modality) == ("estagio", "remoto")
+    assert (by_id[2].seniority, by_id[2].modality) == ("senior", "presencial")
+    assert by_id[3].modality == "remoto"  # sem label de nível; "Remote" no título
+    assert by_id[6].modality == "hibrido"
+    assert "verificada" not in by_id[3].display_labels
+
+
+def test_tech_labels_count_as_requirements():
+    posting = JobPosting(1, "Vaga", "", "Texto sem habilidades", ("Python", "Docker", "Remoto"), "2026-01-01")
+    assert "Requisitos: Python, Docker" in posting.matching_text
+    assert "Remoto" not in posting.matching_text
+
+
+def test_recommendation_orders_by_score(matcher, postings):
+    jobs = recommend_jobs(matcher, RESUME, postings)
+    titles = [j["title"] for j in jobs]
+    assert titles[0] in {"Estágio Back-end Python", "[Remote] Backend Engineer"}
+    assert titles.index("Dev Java Sênior") > titles.index("Estágio Back-end Python")
+    scores = [j["score"] for j in jobs]
+    assert scores == sorted(scores, reverse=True)
+    assert "Vaga Júnior PHP" not in titles  # nenhuma habilidade em comum: não é recomendada
+
+
+def test_recommendation_filters(matcher, postings):
+    juniors = recommend_jobs(matcher, RESUME, postings, levels={"estagio", "junior"})
+    titles = {j["title"] for j in juniors}
+    assert "Dev Java Sênior" not in titles
+    assert "[Remote] Backend Engineer" in titles  # sem nível informado: continua aparecendo
+
+    remote = recommend_jobs(matcher, RESUME, postings, remote_only=True)
+    assert {j["modality"] for j in remote} == {"remoto"}
+
+    assert len(recommend_jobs(matcher, RESUME, postings, limit=2)) == 2
+
+
+def test_recommendation_lists_what_is_missing(matcher, postings):
+    job = next(j for j in recommend_jobs(matcher, RESUME, postings) if j["title"] == "Dev Java Sênior")
+    assert {"Java", "Spring Boot"} <= set(job["missing_required"])
+
+
+def test_source_caches_results():
+    fake = FakeGitHub([(200, ISSUES, {"ETag": '"v1"'})])
+    clock = Clock()
+    source = GitHubJobSource(fetch=fake, clock=clock, cache_seconds=60)
+
+    first = source.feed()
+    clock.now = 30
+    second = source.feed()
+
+    assert len(fake.calls) == 1  # a segunda chamada veio do cache
+    assert [p.id for p in first.postings] == [p.id for p in second.postings] == [1, 2, 3, 6]
+    assert "per_page=100" in fake.calls[0]["url"]
+    assert "backend-br/vagas" in fake.calls[0]["url"]
+
+
+def test_source_uses_etag_and_accepts_304():
+    fake = FakeGitHub([(200, ISSUES, {"ETag": '"v1"'}), (304, None, {})])
+    clock = Clock()
+    source = GitHubJobSource(fetch=fake, clock=clock, cache_seconds=60)
+
+    source.feed()
+    clock.now = 61
+    feed = source.feed()
+
+    assert fake.calls[1]["headers"]["If-None-Match"] == '"v1"'
+    assert len(feed.postings) == 4
+    assert not feed.stale
+
+
+def test_source_returns_stale_cache_when_github_fails():
+    fake = FakeGitHub([(200, ISSUES, {}), TimeoutError("sem rede")])
+    clock = Clock()
+    source = GitHubJobSource(fetch=fake, clock=clock, cache_seconds=60)
+
+    source.feed()
+    clock.now = 61
+    feed = source.feed()
+
+    assert feed.stale
+    assert len(feed.postings) == 4
+
+
+def test_source_raises_without_cache():
+    source = GitHubJobSource(fetch=FakeGitHub([TimeoutError("sem rede")]))
+    with pytest.raises(JobSourceError):
+        source.feed()
+
+
+def test_token_is_sent_when_configured():
+    fake = FakeGitHub([(200, [], {})])
+    GitHubJobSource(token="abc", fetch=fake).feed()
+    assert fake.calls[0]["headers"]["Authorization"] == "Bearer abc"

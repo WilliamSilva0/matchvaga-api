@@ -9,7 +9,9 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.services.jobs import GitHubJobSource  # noqa: E402
 from tests.conftest import build_pdf  # noqa: E402
+from tests.test_jobs import ISSUES, FakeGitHub  # noqa: E402
 
 JOB = "Estágio Back-end\nRequisitos:\n- Python e SQL\n- Git\nDiferenciais:\n- Docker\n- LLMs e IA generativa"
 RESUME = "Estudante de Ciência da Computação. Projetos em Python, SQL e Git. github.com/fulano"
@@ -130,3 +132,36 @@ def test_api_key_protection(protected_client):
     assert protected_client.post("/api/v1/analyses", json=payload, headers={"X-API-Key": "segredo"}).status_code == 201
     # leitura continua pública
     assert protected_client.get("/health").status_code == 200
+
+
+def test_analysis_returns_highlights(client):
+    body = client.post("/api/v1/analyses", json={"resume_text": RESUME, "job_description": JOB}).json()
+    marked = {JOB[h["start"] : h["end"]]: h["status"] for h in body["job_highlights"]}
+    assert marked["Python"] == "tem"
+    assert marked["Docker"] == "falta_desejavel"
+
+
+def test_resume_text_from_pdf(client):
+    pdf = build_pdf("Estudante com Python e SQL")
+    response = client.post("/api/v1/resumes/text", files={"resume_file": ("cv.pdf", pdf, "application/pdf")})
+    assert response.status_code == 200
+    assert "Python e SQL" in response.json()["text"]
+
+
+def test_job_recommendations(client):
+    client.app.state.job_source = GitHubJobSource(fetch=FakeGitHub([(200, ISSUES, {})]))
+    payload = {"resume_text": RESUME + " FastAPI, Docker.", "levels": ["estagio", "junior"]}
+    response = client.post("/api/v1/jobs/recommendations", json=payload)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["source"] == "github.com/backend-br/vagas"
+    assert body["total_open"] == 4
+    titles = [j["title"] for j in body["jobs"]]
+    assert "Dev Java Sênior" not in titles  # filtrada pelo nível
+    assert body["jobs"][0]["score"] >= body["jobs"][-1]["score"]
+
+
+def test_job_recommendations_unavailable(client):
+    client.app.state.job_source = GitHubJobSource(fetch=FakeGitHub([TimeoutError("sem rede")]))
+    response = client.post("/api/v1/jobs/recommendations", json={"resume_text": RESUME})
+    assert response.status_code == 503
