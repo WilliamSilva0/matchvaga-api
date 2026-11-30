@@ -26,8 +26,9 @@ sistema de triagem lê um currículo e transformar isso em feedback útil para e
 
 ## ✨ Funcionalidades
 
-- **Vagas reais recomendadas**: lê as vagas abertas de [backend-br/vagas](https://github.com/backend-br/vagas) pela API do GitHub e ordena por **afinidade** (F1 entre o quanto da vaga o candidato cobre e o quanto do currículo a vaga aproveita), com filtros de nível e de trabalho remoto.
+- **Vagas reais recomendadas**: lê as vagas abertas de 9 comunidades brasileiras no GitHub ([backend-br](https://github.com/backend-br/vagas), soujava, phpdevbr, frontendbr, react-brasil, datascience-br e outras), filtra as do Brasil e ordena por **afinidade** (F1 entre o quanto da vaga o candidato cobre e o quanto do currículo a vaga aproveita), com filtros de nível e de trabalho remoto.
 - **Nota de compatibilidade (0–100) explicável**: cada ponto da nota pode ser rastreado até uma habilidade ou termo.
+- **Plano de estudos**: para cada habilidade que falta, links gratuitos e oficiais, horas estimadas e um mini-projeto para provar a habilidade no portfólio.
 - **A vaga marcada**: a interface destaca no próprio texto da vaga o que o candidato já tem e o que falta, como um marca-texto.
 - **Leitura inteligente da vaga**: separa *Requisitos*, *Diferenciais* e *Benefícios* (ex.: "curso de inglês" nos benefícios não vira requisito).
 - **Extração de 85 habilidades** técnicas e comportamentais, tratando casos difíceis (`C#` ≠ `C`, `JavaScript` ≠ `Java`) e **habilidades implícitas** (quem sabe PostgreSQL sabe SQL; quem usa FastAPI sabe Python).

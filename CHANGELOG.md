@@ -2,6 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.3.0] - 2026-11-30
+
+### Adicionado
+- Plano de estudos na análise: para cada habilidade que falta, links gratuitos e oficiais, horas estimadas e um
+  mini-projeto para o portfólio (`app/data/learning.json`).
+- Vagas de mais 8 comunidades brasileiras no GitHub (soujava, phpdevbr, frontendbr, react-brasil, datascience-br,
+  qa-brasil, androiddevbr, CocoaHeadsBrasil), com a comunidade de origem em cada vaga.
+- Filtro "Só vagas no Brasil", marcado por padrão.
+
 ## [1.2.0] - 2026-11-30
 
 ### Adicionado
