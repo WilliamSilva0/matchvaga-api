@@ -11,11 +11,14 @@ services:
       # Cópia das vagas gerada pelo GitHub Actions (.github/workflows/vagas.yml)
       - key: JOBS_SNAPSHOT_URL
         value: https://raw.githubusercontent.com/WilliamSilva0/matchvaga-api/dados/vagas.json
-      # Feedback com IA (Groq, plano gratuito). A chave é secreta: cadastre LLM_API_KEY
-      # no painel do Render (Environment). Sem a chave, o site usa o feedback por regras.
+      # Feedback com IA (Google Gemini, plano gratuito, API compatível com a da OpenAI).
+      # A chave é secreta: cadastre LLM_API_KEY no painel do Render (Environment).
+      # Sem a chave, o site usa o feedback por regras.
       - key: LLM_BASE_URL
-        value: https://api.groq.com/openai/v1
+        value: https://generativelanguage.googleapis.com/v1beta/openai
       - key: LLM_MODEL
-        value: llama-3.3-70b-versatile
+        value: gemini-flash-latest
+      - key: LLM_TIMEOUT_SECONDS
+        value: "30"
       - key: LLM_API_KEY
         sync: false

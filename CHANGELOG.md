@@ -9,6 +9,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
   e-mail ou WhatsApp) é extraído da seção "Como se candidatar" do anúncio; a API devolve `apply_url` e
   `apply_kind`.
 
+### Alterado
+- Demo online usa o Google Gemini (`gemini-flash-latest`, plano gratuito) para o feedback com IA, no lugar da Groq.
+
 ## [1.3.0] - 2026-11-30
 
 ### Adicionado

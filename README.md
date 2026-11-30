@@ -22,7 +22,7 @@ sistema de triagem lê um currículo e transformar isso em feedback útil para e
 > ⏳ **Aviso:** o site está no plano gratuito do Render, que desliga o servidor depois de 15 minutos sem uso.
 > Se ele estiver "dormindo", o primeiro acesso leva **de 50 a 70 segundos** para carregar. Depois disso, fica rápido.
 >
-> 🤖 O feedback escrito é gerado por IA (Llama 3.3 70B via [Groq](https://groq.com)). Se a IA estiver indisponível,
+> 🤖 O feedback escrito é gerado por IA ([Google Gemini](https://ai.google.dev)). Se a IA estiver indisponível,
 > a API usa automaticamente o feedback por regras, e o site continua funcionando.
 <!-- /DEMO -->
 
@@ -121,14 +121,18 @@ docker compose up --build
 
 ### Ativando o feedback com LLM (opcional)
 
-Copie `.env.example` para `.env` e preencha. Na demo online uso a [Groq](https://console.groq.com), que tem plano gratuito
-e API compatível com a da OpenAI:
+Copie `.env.example` para `.env` e preencha. Na demo online uso o [Google Gemini](https://aistudio.google.com/apikey),
+que tem plano gratuito e API compatível com a da OpenAI (a chave sai no Google AI Studio):
 
 ```env
-LLM_BASE_URL=https://api.groq.com/openai/v1
-LLM_API_KEY=gsk_sua_chave_aqui
-LLM_MODEL=llama-3.3-70b-versatile
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+LLM_API_KEY=sua_chave_do_ai_studio
+LLM_MODEL=gemini-flash-latest
+LLM_TIMEOUT_SECONDS=30
 ```
+
+Qualquer API compatível funciona trocando essas variáveis, por exemplo a Groq
+(`LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_MODEL=llama-3.3-70b-versatile`).
 
 No Render, a chave entra em **Environment** como `LLM_API_KEY` (o `render.yaml` já define a URL e o modelo).
 O endpoint `/health` mostra `"llm_enabled": true` quando está tudo certo.
