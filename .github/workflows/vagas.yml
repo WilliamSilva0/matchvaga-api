@@ -1,0 +1,39 @@
+name: Atualizar vagas
+
+# Copia as vagas abertas de backend-br/vagas para o branch "dados" deste repositório.
+# A API lê essa cópia, então não depende do limite da API do GitHub sem autenticação.
+on:
+  schedule:
+    - cron: "17 */6 * * *" # a cada 6 horas
+  workflow_dispatch: # permite rodar manualmente pela aba Actions
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Baixar vagas abertas
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/snapshot_jobs.py --repo backend-br/vagas --out "$RUNNER_TEMP/vagas.json"
+
+      - name: Publicar no branch "dados" (sem histórico, para não poluir o main)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir "$RUNNER_TEMP/dados" && cd "$RUNNER_TEMP/dados"
+          cp "$RUNNER_TEMP/vagas.json" .
+          git init -q -b dados
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vagas.json
+          git commit -q -m "dados: vagas abertas em $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" dados
