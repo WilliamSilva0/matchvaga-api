@@ -3,179 +3,529 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MatchVaga — currículo x vaga</title>
+<title>MatchVaga — seu currículo, lido como um recrutador lê</title>
+<meta name="description" content="Compare seu currículo com vagas de tecnologia e encontre vagas reais compatíveis com você.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0f1115; --panel: #171a21; --line: #262b36; --text: #e8eaf0; --muted: #9aa3b5;
-    --accent: #7c9cff; --good: #4ade80; --mid: #facc15; --bad: #f87171;
+    --paper: #eef1f6;
+    --surface: #ffffff;
+    --ink: #142038;
+    --ink-soft: #4a5673;
+    --line: #d5dbe6;
+    --blue: #1f3a93;
+    --blue-soft: #e3e9f8;
+    --marker: #ffe066;
+    --green: #1e7b4f;
+    --green-soft: #e1f3e9;
+    --clay: #b5452b;
+    --clay-soft: #f8e6e1;
+    --radius-lg: 18px;
+    --radius-sm: 8px;
+    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-         font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 64px; }
-  header { margin-bottom: 28px; }
-  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.02em; }
-  h1 span { color: var(--accent); }
-  header p { color: var(--muted); margin: 0; }
-  header a { color: var(--accent); }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
-  label { display: block; font-weight: 600; margin-bottom: 6px; }
-  textarea { width: 100%; min-height: 260px; resize: vertical; padding: 12px; border-radius: 10px;
-             background: var(--panel); color: var(--text); border: 1px solid var(--line); font: inherit; }
-  textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
-  .actions { display: flex; gap: 12px; align-items: center; margin: 16px 0 28px; flex-wrap: wrap; }
-  button { background: var(--accent); color: #0b0d12; border: 0; border-radius: 10px; padding: 11px 20px;
-           font-weight: 700; font-size: 15px; cursor: pointer; }
-  button.secondary { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 500; }
-  button:disabled { opacity: .6; cursor: wait; }
-  #error { color: var(--bad); }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
-  .score { display: flex; align-items: center; gap: 20px; }
-  .score b { font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; }
-  .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 10px; }
-  .bar > div { height: 100%; border-radius: 99px; transition: width .6s ease; }
-  h2 { font-size: 16px; margin: 0 0 12px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { padding: 4px 10px; border-radius: 99px; font-size: 13px; border: 1px solid var(--line); }
-  .chip.ok { border-color: var(--good); color: var(--good); }
-  .chip.req { border-color: var(--bad); color: var(--bad); }
-  .chip.nice { border-color: var(--mid); color: var(--mid); }
-  .muted { color: var(--muted); font-size: 13px; }
-  ul { margin: 0; padding-left: 20px; } li { margin-bottom: 6px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); }
+  a { color: var(--blue); text-underline-offset: 3px; }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+  /* Cabeçalho */
+  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 28px 0 8px; flex-wrap: wrap; }
+  .brand { font: 800 26px/1 var(--display); letter-spacing: -0.02em; margin: 0; }
+  .top nav { display: flex; gap: 20px; font-size: 15px; }
+  .hero { padding: 28px 0 36px; max-width: 760px; }
+  .hero h2 { font: 700 clamp(32px, 5vw, 54px)/1.04 var(--display); letter-spacing: -0.03em; margin: 0 0 14px; }
+  .hero h2 .hl { background: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 92%, transparent 92%); padding: 0 4px; }
+  .hero p { color: var(--ink-soft); font-size: 18px; margin: 0; max-width: 60ch; }
+
+  /* Layout principal */
+  .layout { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 24px; align-items: start; padding-bottom: 72px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 22px; }
+  .resume { position: sticky; top: 16px; }
+  @media (max-width: 900px) { .resume { position: static; } }
+  .panel h3 { font: 700 20px/1.2 var(--display); margin: 0 0 4px; letter-spacing: -0.01em; }
+  .hint { color: var(--ink-soft); font-size: 14px; margin: 0; }
+
+  textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: var(--radius-sm);
+             background: #fbfcfe; padding: 12px 14px; line-height: 1.5; }
+  textarea:focus-visible { outline: 3px solid var(--blue); outline-offset: 0; border-color: transparent; }
+  #resume { min-height: 360px; margin-top: 14px; }
+  #job { min-height: 220px; }
+
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+
+  .btn { border: 0; border-radius: 999px; padding: 11px 20px; font-weight: 700; cursor: pointer; background: var(--blue); color: #fff; }
+  .btn:hover { background: #18307c; }
+  .btn:disabled { opacity: .6; cursor: progress; }
+  .btn-quiet { background: transparent; color: var(--blue); border: 1px solid var(--line); font-weight: 700; padding: 8px 14px; }
+  .btn-quiet:hover { background: var(--blue-soft); }
+  .file-label { display: inline-flex; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .status { font-size: 14px; color: var(--ink-soft); min-height: 1.5em; margin: 10px 0 0; }
+  .status.error { color: var(--clay); font-weight: 700; }
+
+  /* Abas */
+  .tabs { display: flex; gap: 6px; background: var(--blue-soft); padding: 5px; border-radius: 999px; width: fit-content; margin-bottom: 20px; }
+  .tab { border: 0; background: transparent; padding: 9px 18px; border-radius: 999px; font-weight: 700; color: var(--blue); cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(20, 32, 56, .14); color: var(--ink); }
   [hidden] { display: none !important; }
+
+  .field-label { display: block; font-weight: 700; margin-bottom: 8px; }
+
+  /* Resultado da análise */
+  .result { margin-top: 26px; display: grid; gap: 22px; }
+  .score-line { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; }
+  .score-num { font: 800 84px/0.9 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+  .score-num small { font-size: 24px; letter-spacing: 0; color: var(--ink-soft); font-weight: 500; }
+  .summary { font-size: 18px; margin: 0 0 14px; }
+  .ruler { position: relative; height: 12px; border-radius: 999px;
+           background: linear-gradient(90deg, var(--clay-soft) 0 50%, #fbf1c9 50% 75%, var(--green-soft) 75% 100%); }
+  .ruler-marker { position: absolute; top: -6px; width: 6px; height: 24px; border-radius: 3px; background: var(--ink);
+                  left: 0; transform: translateX(-50%); transition: left .8s cubic-bezier(.2, .8, .2, 1); }
+  /* As três faixas da régua têm as mesmas proporções dos níveis: 0–49, 50–74, 75–100 */
+  .ruler-scale { display: grid; grid-template-columns: 50% 25% 25%; text-align: center; font-size: 13px; color: var(--ink-soft); margin-top: 6px; }
+  .breakdown { font-size: 14px; color: var(--ink-soft); margin-top: 10px; display: flex; gap: 18px; flex-wrap: wrap; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+  .box { border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .box h4 { font: 700 16px/1.2 var(--display); margin: 0 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { font-size: 14px; padding: 3px 11px; border-radius: 999px; border: 1px solid transparent; }
+  .chip.ok { background: var(--green-soft); color: var(--green); }
+  .chip.req { background: var(--clay-soft); color: var(--clay); }
+  .chip.nice { border-color: var(--clay); color: var(--clay); border-style: dashed; }
+  .empty { color: var(--ink-soft); font-size: 14px; margin: 0; }
+
+  /* A vaga, marcada com caneta */
+  .marked { white-space: pre-wrap; font-size: 15px; line-height: 1.75; max-height: 420px; overflow: auto;
+            background: #fbfcfe; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  mark { background: none; color: inherit; padding: 0 2px; border-radius: 3px; }
+  mark.tem { background: linear-gradient(transparent 12%, var(--marker) 12%, var(--marker) 92%, transparent 92%); }
+  mark.falta_obrigatoria { text-decoration: underline wavy var(--clay); text-decoration-thickness: 2px; text-underline-offset: 4px; color: var(--clay); font-weight: 700; }
+  mark.falta_desejavel { text-decoration: underline dashed var(--clay); text-underline-offset: 4px; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--ink-soft); margin-top: 10px; }
+
+  .recs { margin: 0; padding-left: 20px; }
+  .recs li { margin-bottom: 8px; }
+  .source { font-size: 13px; color: var(--ink-soft); margin: 10px 0 0; }
+
+  /* Vagas para mim */
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+  .checks { display: flex; gap: 8px; flex-wrap: wrap; }
+  .check { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+  .check:has(input:checked) { background: var(--blue-soft); border-color: var(--blue); }
+  .check input { accent-color: var(--blue); }
+  .filters { display: grid; gap: 16px; margin-bottom: 18px; }
+
+  .jobs { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 12px; }
+  .job { display: grid; grid-template-columns: 64px 1fr; gap: 16px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .job-score { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+               font: 800 22px/1 var(--display); border: 4px solid; font-variant-numeric: tabular-nums; }
+  .job-score.alta { border-color: var(--green); color: var(--green); }
+  .job-score.media { border-color: #c9a227; color: #8a6d00; }
+  .job-score.baixa { border-color: var(--clay); color: var(--clay); }
+  .job h4 { font: 700 17px/1.3 var(--display); margin: 0 0 8px; }
+  .job h4 a { color: var(--ink); text-decoration: none; }
+  .job h4 a:hover { text-decoration: underline; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tag { font-size: 13px; background: var(--paper); border-radius: 6px; padding: 2px 8px; color: var(--ink-soft); }
+  .job p { margin: 0 0 4px; font-size: 14px; }
+  .job p b { font-weight: 700; }
+  .job .row { margin-top: 10px; }
+
+  footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--ink-soft); font-size: 14px; }
+
+  @media (prefers-reduced-motion: reduce) { .ruler-marker { transition: none; } }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Match<span>Vaga</span></h1>
-    <p>Cole seu currículo e uma vaga de tecnologia: a IA mostra a compatibilidade, o que falta e como melhorar.
-       · <a href="/docs">Documentação da API</a></p>
+<div class="wrap">
+  <header class="top">
+    <h1 class="brand">MatchVaga</h1>
+    <nav aria-label="Links do projeto">
+      <a href="/docs">Documentação da API</a>
+      <a href="https://github.com/WilliamSilva0/matchvaga-api" rel="noopener">Código no GitHub</a>
+    </nav>
   </header>
 
-  <div class="grid">
-    <div>
-      <label for="resume">Currículo</label>
-      <textarea id="resume" placeholder="Cole aqui o texto do seu currículo..."></textarea>
-    </div>
-    <div>
-      <label for="job">Descrição da vaga</label>
-      <textarea id="job" placeholder="Cole aqui a descrição da vaga (requisitos, diferenciais...)"></textarea>
-    </div>
-  </div>
-
-  <div class="actions">
-    <button id="analyze">Analisar compatibilidade</button>
-    <button id="example" class="secondary">Preencher com exemplo</button>
-    <span id="error" role="alert"></span>
-  </div>
-
-  <section id="result" hidden aria-live="polite">
-    <div class="card score">
-      <b id="score">0</b>
-      <div style="flex:1">
-        <div id="summary"></div>
-        <div class="bar"><div id="bar"></div></div>
-        <div class="muted" id="details" style="margin-top:8px"></div>
-      </div>
-    </div>
-    <div class="card"><h2>Você já tem</h2><div class="chips" id="matched"></div></div>
-    <div class="card"><h2>O que falta</h2><div class="chips" id="missing"></div>
-      <p class="muted">Vermelho = obrigatório · Amarelo = diferencial</p></div>
-    <div class="card"><h2>Recomendações</h2><ul id="recs"></ul><p class="muted" id="source"></p></div>
+  <section class="hero">
+    <h2>Seu currículo, lido como <span class="hl">um recrutador lê</span>.</h2>
+    <p>Cole seu currículo uma vez. Compare com uma vaga específica ou descubra quais vagas abertas
+       de back-end combinam mais com você, e veja exatamente o que falta.</p>
   </section>
-</main>
+
+  <main class="layout">
+    <!-- Currículo: usado pelas duas abas -->
+    <section class="panel resume" aria-labelledby="resume-title">
+      <div class="row between">
+        <h3 id="resume-title">Seu currículo</h3>
+        <div class="row">
+          <label class="file-label">
+            <span class="btn btn-quiet" role="button" tabindex="0" id="pdf-button">Enviar PDF</span>
+            <input type="file" id="pdf" accept="application/pdf" class="sr-only">
+          </label>
+          <button class="btn btn-quiet" id="example" type="button">Usar exemplo</button>
+        </div>
+      </div>
+      <p class="hint">O texto é analisado na hora e não fica salvo.</p>
+      <label for="resume" class="sr-only">Texto do currículo</label>
+      <textarea id="resume" placeholder="Cole aqui o texto do seu currículo ou envie o PDF."></textarea>
+      <p class="status" id="resume-status" role="status"></p>
+    </section>
+
+    <section class="panel">
+      <div class="tabs" role="tablist" aria-label="Modo de análise">
+        <button class="tab" role="tab" id="tab-compare" aria-controls="panel-compare" aria-selected="true">Comparar com uma vaga</button>
+        <button class="tab" role="tab" id="tab-jobs" aria-controls="panel-jobs" aria-selected="false" tabindex="-1">Vagas para mim</button>
+      </div>
+
+      <!-- Aba 1: comparar com uma vaga -->
+      <div role="tabpanel" id="panel-compare" aria-labelledby="tab-compare">
+        <label class="field-label" for="job">Descrição da vaga</label>
+        <textarea id="job" placeholder="Cole aqui a vaga completa: requisitos, diferenciais, benefícios..."></textarea>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="analyze" type="button">Analisar compatibilidade</button>
+        </div>
+        <p class="status" id="compare-status" role="status"></p>
+
+        <div class="result" id="result" hidden aria-live="polite">
+          <div class="score-line">
+            <div class="score-num" id="score">0<small>/100</small></div>
+            <div>
+              <p class="summary" id="summary"></p>
+              <div class="ruler" aria-hidden="true"><div class="ruler-marker" id="marker"></div></div>
+              <div class="ruler-scale" aria-hidden="true"><span>baixa</span><span>média</span><span>alta</span></div>
+              <div class="breakdown" id="breakdown"></div>
+            </div>
+          </div>
+
+          <div class="two">
+            <div class="box"><h4>Você já tem</h4><div class="chips" id="matched"></div></div>
+            <div class="box"><h4>O que falta</h4><div class="chips" id="missing"></div></div>
+          </div>
+
+          <div>
+            <h4 style="font:700 16px/1.2 var(--display);margin:0 0 10px">A vaga, marcada</h4>
+            <div class="marked" id="marked"></div>
+            <div class="legend">
+              <span><mark class="tem">assim</mark> você já tem</span>
+              <span><mark class="falta_obrigatoria">assim</mark> requisito que falta</span>
+              <span><mark class="falta_desejavel">assim</mark> diferencial que falta</span>
+            </div>
+          </div>
+
+          <div class="box">
+            <h4>O que fazer agora</h4>
+            <ul class="recs" id="recs"></ul>
+            <p class="source" id="feedback-source"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Aba 2: vagas reais -->
+      <div role="tabpanel" id="panel-jobs" aria-labelledby="tab-jobs" hidden>
+        <div class="filters">
+          <fieldset>
+            <legend>Nível da vaga</legend>
+            <div class="checks">
+              <label class="check"><input type="checkbox" name="level" value="estagio" checked> Estágio</label>
+              <label class="check"><input type="checkbox" name="level" value="junior" checked> Júnior</label>
+              <label class="check"><input type="checkbox" name="level" value="pleno"> Pleno</label>
+              <label class="check"><input type="checkbox" name="level" value="senior"> Sênior</label>
+            </div>
+          </fieldset>
+          <label class="check" style="width:fit-content"><input type="checkbox" id="remote"> Só vagas remotas</label>
+        </div>
+        <div class="row">
+          <button class="btn" id="find-jobs" type="button">Buscar vagas compatíveis</button>
+        </div>
+        <p class="hint" style="margin-top:12px">Vagas abertas publicadas em
+          <a href="https://github.com/backend-br/vagas" rel="noopener">github.com/backend-br/vagas</a>.
+          Vagas sem nível informado também aparecem.</p>
+        <p class="status" id="jobs-status" role="status"></p>
+        <ol class="jobs" id="jobs" aria-live="polite"></ol>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">MatchVaga é um projeto de portfólio de William de Sousa Silva. A nota mede a aderência do texto
+    à vaga e serve para orientar, não para decidir uma contratação.</div>
+</footer>
 
 <script>
 const EXAMPLE_RESUME = `Estudante de Ciência da Computação (2º período), buscando o primeiro estágio em back-end.
-Projetos: API de tarefas em Python com FastAPI e SQLite, com testes automatizados (pytest) e Git/GitHub.
-Chatbot que usa a API da OpenAI para responder dúvidas de alunos.
+
+Projetos:
+- API de tarefas em Python com FastAPI e SQLite, com testes automatizados (pytest) e Git/GitHub.
+- Chatbot que usa a API da OpenAI para responder dúvidas de alunos.
+
 Habilidades: Python, SQL, Git, HTML, CSS, lógica de programação, trabalho em equipe e comunicação.
 Inglês intermediário. github.com/seu-usuario | linkedin.com/in/seu-usuario`;
 
 const EXAMPLE_JOB = `Estágio em Desenvolvimento Back-end (Python + IA)
+
 Requisitos:
 - Python e SQL
 - Git e lógica de programação
 - APIs REST
+
 Diferenciais:
 - Docker
 - Experiência com LLMs
 - Inglês técnico
+
 Benefícios:
 - Auxílio para curso de inglês`;
 
 const $ = (id) => document.getElementById(id);
-const COLORS = { alta: "var(--good)", media: "var(--mid)", baixa: "var(--bad)" };
-const SENIORITY = { estagio: "estágio", trainee: "trainee", junior: "júnior", pleno: "pleno",
-                    senior: "sênior", especialista: "especialista" };
+const LEVEL_TEXT = {
+  alta: "Alta compatibilidade: seu perfil cobre a maior parte do que a vaga pede.",
+  media: "Compatibilidade média: boa base, mas faltam pontos importantes.",
+  baixa: "Compatibilidade baixa: a vaga pede habilidades que ainda não aparecem no seu currículo.",
+};
+const SENIORITY = { estagio: "Estágio", trainee: "Trainee", junior: "Júnior", pleno: "Pleno", senior: "Sênior", especialista: "Especialista" };
+const MODALITY = { remoto: "Remota", hibrido: "Híbrida", presencial: "Presencial" };
 
-function chip(text, cls) {
-  const el = document.createElement("span");
-  el.className = "chip " + cls;
-  el.textContent = text;           // textContent evita injeção de HTML (XSS)
-  return el;
+function el(tag, attrs = {}, text) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text; // textContent: nunca interpreta HTML (evita XSS)
+  return node;
 }
 
-function render(data) {
-  $("score").textContent = data.score;
-  $("score").style.color = COLORS[data.level];
-  $("bar").style.width = data.score + "%";
-  $("bar").style.background = COLORS[data.level];
-  $("summary").textContent = data.feedback.summary;
+function setStatus(id, message, isError = false) {
+  $(id).textContent = message;
+  $(id).classList.toggle("error", isError);
+}
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 422 && Array.isArray(data.detail)) {
+      throw new Error("Os textos precisam ter pelo menos 50 caracteres.");
+    }
+    throw new Error(data.detail || "Algo deu errado. Tente novamente.");
+  }
+  return data;
+}
+
+function resumeText() {
+  const text = $("resume").value.trim();
+  if (text.length < 50) {
+    $("resume").focus();
+    throw new Error("Cole seu currículo (pelo menos 50 caracteres) ou envie o PDF.");
+  }
+  return text;
+}
+
+/* ---------- Abas ---------- */
+const tabs = [$("tab-compare"), $("tab-jobs")];
+function selectTab(tab) {
+  for (const t of tabs) {
+    const selected = t === tab;
+    t.setAttribute("aria-selected", String(selected));
+    t.tabIndex = selected ? 0 : -1;
+    $(t.getAttribute("aria-controls")).hidden = !selected;
+  }
+}
+tabs.forEach((tab, i) => {
+  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      selectTab(next);
+      next.focus();
+    }
+  });
+});
+
+/* ---------- Currículo ---------- */
+$("example").addEventListener("click", () => {
+  $("resume").value = EXAMPLE_RESUME;
+  if (!$("job").value.trim()) $("job").value = EXAMPLE_JOB;
+  setStatus("resume-status", "Exemplo carregado. Troque pelo seu currículo quando quiser.");
+});
+
+$("pdf-button").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("pdf").click(); }
+});
+$("pdf").addEventListener("change", async () => {
+  const file = $("pdf").files[0];
+  if (!file) return;
+  setStatus("resume-status", `Lendo ${file.name}...`);
+  const form = new FormData();
+  form.append("resume_file", file);
+  try {
+    const data = await api("/api/v1/resumes/text", { method: "POST", body: form });
+    $("resume").value = data.text;
+    setStatus("resume-status", `Texto extraído de ${file.name}. Confira se está completo.`);
+  } catch (err) {
+    setStatus("resume-status", err.message, true);
+  } finally {
+    $("pdf").value = "";
+  }
+});
+
+/* ---------- Aba 1: comparar ---------- */
+function chips(container, items, emptyText) {
+  container.replaceChildren(...items);
+  if (!items.length) container.replaceChildren(el("p", { class: "empty" }, emptyText));
+}
+
+function renderMarked(text, highlights) {
+  const parts = [];
+  let cursor = 0;
+  for (const h of [...highlights].sort((a, b) => a.start - b.start)) {
+    if (h.start < cursor) continue;
+    parts.push(document.createTextNode(text.slice(cursor, h.start)));
+    parts.push(el("mark", { class: h.status, title: h.skill }, text.slice(h.start, h.end)));
+    cursor = h.end;
+  }
+  parts.push(document.createTextNode(text.slice(cursor)));
+  $("marked").replaceChildren(...parts);
+}
+
+function renderAnalysis(data, jobText) {
+  $("score").replaceChildren(document.createTextNode(String(data.score)), el("small", {}, "/100"));
+  $("summary").textContent = data.feedback.summary || LEVEL_TEXT[data.level];
+  $("marker").style.left = "0%";
 
   const b = data.breakdown;
   const parts = [];
-  if (b.skills_coverage !== null) parts.push(`Cobertura de habilidades: ${Math.round(b.skills_coverage * 100)}%`);
-  parts.push(`Similaridade textual: ${Math.round(b.text_similarity * 100)}%`);
-  if (data.job_seniority) parts.push(`Nível da vaga: ${SENIORITY[data.job_seniority] || data.job_seniority}`);
-  $("details").textContent = parts.join(" · ");
+  if (b.skills_coverage !== null) parts.push(`Habilidades da vaga cobertas: ${Math.round(b.skills_coverage * 100)}%`);
+  parts.push(`Vocabulário em comum: ${Math.round(b.text_similarity * 100)}%`);
+  if (data.job_seniority) parts.push(`Nível: ${SENIORITY[data.job_seniority] || data.job_seniority}`);
+  $("breakdown").replaceChildren(...parts.map((p) => el("span", {}, p)));
 
-  $("matched").replaceChildren(...data.matched_skills.map((s) => chip(s.name, "ok")));
-  if (!data.matched_skills.length) $("matched").textContent = "Nenhuma habilidade da vaga encontrada.";
-  $("missing").replaceChildren(...data.missing_skills.map((s) =>
-    chip(s.name, s.importance === "obrigatoria" ? "req" : "nice")));
-  if (!data.missing_skills.length) $("missing").textContent = "Nada! Você cobre tudo o que a vaga pede.";
+  chips($("matched"), data.matched_skills.map((s) => el("span", { class: "chip ok" }, s.name)),
+        "Nenhuma habilidade da vaga apareceu no currículo.");
+  chips($("missing"), data.missing_skills.map((s) =>
+          el("span", { class: s.importance === "obrigatoria" ? "chip req" : "chip nice",
+                       title: s.importance === "obrigatoria" ? "Requisito" : "Diferencial" }, s.name)),
+        "Nada! Você cobre tudo o que a vaga pede.");
 
-  $("recs").replaceChildren(...data.feedback.recommendations.map((r) => {
-    const li = document.createElement("li"); li.textContent = r; return li;
-  }));
-  $("source").textContent = data.feedback.source === "llm" ? "Feedback gerado por LLM." : "Feedback gerado por regras.";
+  renderMarked(jobText, data.job_highlights || []);
+  $("recs").replaceChildren(...data.feedback.recommendations.map((r) => el("li", {}, r)));
+  $("feedback-source").textContent = data.feedback.source === "llm"
+    ? "Recomendações escritas por um modelo de linguagem."
+    : "Recomendações geradas por regras a partir da análise.";
+
   $("result").hidden = false;
-  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  requestAnimationFrame(() => requestAnimationFrame(() => { $("marker").style.left = data.score + "%"; }));
+  $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 
 async function analyze() {
-  $("error").textContent = "";
+  setStatus("compare-status", "");
   const button = $("analyze");
-  button.disabled = true;
   try {
-    const response = await fetch("/api/v1/analyses", {
+    const resume = resumeText();
+    const job = $("job").value.trim();
+    if (job.length < 50) { $("job").focus(); throw new Error("Cole a descrição da vaga (pelo menos 50 caracteres)."); }
+    button.disabled = true;
+    button.textContent = "Analisando...";
+    const data = await api("/api/v1/analyses", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ resume_text: $("resume").value, job_description: $("job").value }),
+      body: JSON.stringify({ resume_text: resume, job_description: job }),
     });
-    const data = await response.json();
-    if (!response.ok) {
-      const detail = Array.isArray(data.detail)
-        ? "Os dois textos precisam ter pelo menos 50 caracteres."
-        : data.detail;
-      throw new Error(detail || "Erro ao analisar.");
-    }
-    render(data);
+    renderAnalysis(data, job);
   } catch (err) {
-    $("error").textContent = err.message;
+    setStatus("compare-status", err.message, true);
   } finally {
     button.disabled = false;
+    button.textContent = "Analisar compatibilidade";
   }
 }
-
 $("analyze").addEventListener("click", analyze);
-$("example").addEventListener("click", () => {
-  $("resume").value = EXAMPLE_RESUME;
-  $("job").value = EXAMPLE_JOB;
-});
+
+/* ---------- Aba 2: vagas para mim ---------- */
+function daysAgo(iso) {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  if (days <= 0) return "Publicada hoje";
+  if (days === 1) return "Publicada ontem";
+  return `Publicada há ${days} dias`;
+}
+
+function renderJob(job) {
+  const item = el("li", { class: "job" });
+  item.append(el("div", { class: `job-score ${job.level}`, "aria-label": `Compatibilidade ${job.score} de 100` }, String(job.score)));
+
+  const body = el("div");
+  const title = el("h4");
+  const safeUrl = job.url.startsWith("https://github.com/") ? job.url : "#";
+  title.append(el("a", { href: safeUrl, target: "_blank", rel: "noopener" }, job.title));
+  body.append(title);
+
+  const tags = el("div", { class: "tags" });
+  if (job.seniority) tags.append(el("span", { class: "tag" }, SENIORITY[job.seniority] || job.seniority));
+  if (job.modality) tags.append(el("span", { class: "tag" }, MODALITY[job.modality] || job.modality));
+  tags.append(el("span", { class: "tag" }, daysAgo(job.created_at)));
+  body.append(tags);
+
+  const has = el("p");
+  has.append(el("b", {}, "Você tem: "), document.createTextNode(job.matched_skills.join(", ") || "nenhuma das habilidades citadas"));
+  body.append(has);
+  const missing = [...job.missing_required, ...job.missing_nice.map((s) => `${s} (diferencial)`)];
+  const lacks = el("p");
+  lacks.append(el("b", {}, "Falta: "), document.createTextNode(missing.join(", ") || "nada do que a vaga cita"));
+  body.append(lacks);
+
+  const actions = el("div", { class: "row" });
+  const detail = el("button", { class: "btn btn-quiet", type: "button" }, "Ver análise completa");
+  detail.addEventListener("click", () => {
+    $("job").value = job.description;
+    selectTab($("tab-compare"));
+    analyze();
+  });
+  actions.append(detail);
+  body.append(actions);
+
+  item.append(body);
+  return item;
+}
+
+async function findJobs() {
+  setStatus("jobs-status", "");
+  const button = $("find-jobs");
+  try {
+    const resume = resumeText();
+    const levels = [...document.querySelectorAll('input[name="level"]:checked')].map((i) => i.value);
+    button.disabled = true;
+    button.textContent = "Buscando vagas...";
+    const data = await api("/api/v1/jobs/recommendations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resume_text: resume, levels, remote_only: $("remote").checked, limit: 15 }),
+    });
+    $("jobs").replaceChildren(...data.jobs.map(renderJob));
+    const note = data.stale ? " O GitHub não respondeu agora, então estas vagas são da última atualização." : "";
+    setStatus("jobs-status", data.jobs.length
+      ? `${data.jobs.length} vagas mais compatíveis entre ${data.total_open} abertas.${note}`
+      : "Nenhuma vaga aberta tem habilidades em comum com seu currículo nesses filtros. Tente incluir outros níveis ou desmarcar \"Só vagas remotas\".");
+  } catch (err) {
+    setStatus("jobs-status", err.message, true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Buscar vagas compatíveis";
+  }
+}
+$("find-jobs").addEventListener("click", findJobs);
 </script>
 </body>
 </html>
