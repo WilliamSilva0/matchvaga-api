@@ -130,7 +130,9 @@
   .filters { display: grid; gap: 16px; margin-bottom: 18px; }
 
   .jobs { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 12px; }
-  .job { display: grid; grid-template-columns: 64px 1fr; gap: 16px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .job { display: grid; grid-template-columns: 72px 1fr; gap: 16px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .job-side { display: grid; justify-items: center; gap: 6px; align-content: start; }
+  .job-side span { font-size: 12px; color: var(--ink-soft); }
   .job-score { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
                font: 800 22px/1 var(--display); border: 4px solid; font-variant-numeric: tabular-nums; }
   .job-score.alta { border-color: var(--green); color: var(--green); }
@@ -252,7 +254,8 @@
           <button class="btn" id="find-jobs" type="button">Buscar vagas compatíveis</button>
         </div>
         <p class="hint" style="margin-top:12px">Vagas abertas publicadas em
-          <a href="https://github.com/backend-br/vagas" rel="noopener">github.com/backend-br/vagas</a>.
+          <a href="https://github.com/backend-br/vagas" rel="noopener">github.com/backend-br/vagas</a>,
+          ordenadas por afinidade: quanto da vaga você cobre e quanto do seu currículo a vaga aproveita.
           Vagas sem nível informado também aparecem.</p>
         <p class="status" id="jobs-status" role="status"></p>
         <ol class="jobs" id="jobs" aria-live="polite"></ol>
@@ -464,7 +467,10 @@ function daysAgo(iso) {
 
 function renderJob(job) {
   const item = el("li", { class: "job" });
-  item.append(el("div", { class: `job-score ${job.level}`, "aria-label": `Compatibilidade ${job.score} de 100` }, String(job.score)));
+  const side = el("div", { class: "job-side" });
+  side.append(el("div", { class: `job-score ${job.affinity_level}`, "aria-label": `Afinidade ${job.affinity} de 100` }, String(job.affinity)));
+  side.append(el("span", { "aria-hidden": "true" }, "afinidade"));
+  item.append(side);
 
   const body = el("div");
   const title = el("h4");
@@ -478,6 +484,9 @@ function renderJob(job) {
   tags.append(el("span", { class: "tag" }, daysAgo(job.created_at)));
   body.append(tags);
 
+  const compat = el("p");
+  compat.append(el("b", {}, "Compatibilidade com a vaga: "), document.createTextNode(`${job.score}/100`));
+  body.append(compat);
   const has = el("p");
   has.append(el("b", {}, "Você tem: "), document.createTextNode(job.matched_skills.join(", ") || "nenhuma das habilidades citadas"));
   body.append(has);
