@@ -8,6 +8,7 @@ from fastapi.security import APIKeyHeader
 from app.config import Settings
 from app.db.repository import AnalysisRepository
 from app.services.analysis import AnalysisService
+from app.services.jobs import GitHubJobSource
 
 _api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
@@ -18,6 +19,10 @@ def get_settings(request: Request) -> Settings:
 
 def get_service(request: Request) -> AnalysisService:
     return request.app.state.service
+
+
+def get_job_source(request: Request) -> GitHubJobSource:
+    return request.app.state.job_source
 
 
 def get_repository(request: Request) -> AnalysisRepository:

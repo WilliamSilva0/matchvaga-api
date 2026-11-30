@@ -4,23 +4,38 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 
-from app.api.deps import get_repository, get_service, get_settings, rate_limit, require_api_key
+from app.api.deps import get_job_source, get_repository, get_service, get_settings, rate_limit, require_api_key
 from app.api.schemas import (
     AnalysisRequest,
     AnalysisResponse,
     ExtractRequest,
     ExtractResponse,
+    JobRecommendationRequest,
+    JobRecommendationResponse,
+    ResumeTextResponse,
     StatsResponse,
 )
 from app.config import Settings
 from app.db.repository import AnalysisRepository
 from app.services.analysis import AnalysisService
+from app.services.jobs import GitHubJobSource, JobSourceError, recommend_jobs
 from app.services.pdf import PDFExtractionError, extract_text_from_pdf
 
 router = APIRouter(prefix="/api/v1")
 
 Service = Annotated[AnalysisService, Depends(get_service)]
 Repository = Annotated[AnalysisRepository, Depends(get_repository)]
+JobSource = Annotated[GitHubJobSource, Depends(get_job_source)]
+
+
+def _read_pdf(resume_file: UploadFile, settings: Settings) -> str:
+    data = resume_file.file.read(settings.max_pdf_bytes + 1)
+    if len(data) > settings.max_pdf_bytes:
+        raise HTTPException(413, "PDF maior que o limite permitido.")
+    try:
+        return extract_text_from_pdf(data)
+    except PDFExtractionError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.post(
@@ -49,14 +64,7 @@ def create_analysis_from_pdf(
     resume_file: Annotated[UploadFile, File(description="Currículo em PDF (até 2 MB)")],
     job_description: Annotated[str, Form(min_length=50, max_length=20_000)],
 ) -> dict:
-    data = resume_file.file.read(settings.max_pdf_bytes + 1)
-    if len(data) > settings.max_pdf_bytes:
-        raise HTTPException(413, "PDF maior que o limite permitido.")
-    try:
-        resume_text = extract_text_from_pdf(data)
-    except PDFExtractionError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    return service.analyze(resume_text, job_description)
+    return service.analyze(_read_pdf(resume_file, settings), job_description)
 
 
 @router.get(
@@ -115,3 +123,51 @@ def list_skills(service: Service) -> dict:
 )
 def get_stats(repository: Repository) -> dict:
     return repository.stats()
+
+
+@router.post(
+    "/resumes/text",
+    response_model=ResumeTextResponse,
+    tags=["Currículos"],
+    summary="Extrai o texto de um currículo em PDF",
+    dependencies=[Depends(rate_limit)],
+)
+def resume_text_from_pdf(
+    settings: Annotated[Settings, Depends(get_settings)],
+    resume_file: Annotated[UploadFile, File(description="Currículo em PDF (até 2 MB)")],
+) -> dict:
+    text = _read_pdf(resume_file, settings)
+    return {"text": text, "characters": len(text)}
+
+
+@router.post(
+    "/jobs/recommendations",
+    response_model=JobRecommendationResponse,
+    tags=["Vagas"],
+    summary="Recomenda vagas reais abertas, ordenadas pela compatibilidade com o currículo",
+    dependencies=[Depends(rate_limit)],
+)
+def recommend(body: JobRecommendationRequest, service: Service, job_source: JobSource) -> dict:
+    try:
+        feed = job_source.feed()
+    except JobSourceError as exc:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Não foi possível buscar as vagas agora. Tente novamente em alguns minutos.",
+        ) from exc
+
+    jobs = recommend_jobs(
+        service.matcher,
+        body.resume_text,
+        feed.postings,
+        levels=set(body.levels),
+        remote_only=body.remote_only,
+        limit=body.limit,
+    )
+    return {
+        "source": feed.source,
+        "fetched_at": feed.fetched_at or None,
+        "stale": feed.stale,
+        "total_open": len(feed.postings),
+        "jobs": jobs,
+    }

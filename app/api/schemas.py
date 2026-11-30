@@ -51,6 +51,13 @@ class FeedbackOut(BaseModel):
     recommendations: list[str]
 
 
+class Highlight(BaseModel):
+    start: int = Field(..., description="Posição inicial no texto da vaga")
+    end: int
+    skill: str
+    status: Literal["tem", "falta_obrigatoria", "falta_desejavel"]
+
+
 class AnalysisResponse(BaseModel):
     id: str
     created_at: datetime
@@ -62,6 +69,9 @@ class AnalysisResponse(BaseModel):
     missing_skills: list[RequirementOut]
     extra_skills: list[SkillOut]
     feedback: FeedbackOut
+    job_highlights: list[Highlight] = Field(
+        default_factory=list, description="Onde cada habilidade aparece no texto da vaga (só na criação)"
+    )
 
 
 class ExtractResponse(BaseModel):
@@ -85,3 +95,48 @@ class HealthResponse(BaseModel):
     version: str
     llm_enabled: bool
     skills_in_catalog: int
+
+
+Seniority = Literal["estagio", "trainee", "junior", "pleno", "senior", "especialista"]
+
+
+class JobRecommendationRequest(BaseModel):
+    resume_text: str = Field(..., min_length=50, max_length=20_000, description="Texto do currículo")
+    levels: list[Seniority] = Field(
+        default_factory=list, description="Níveis desejados (vazio = todos). Vagas sem nível sempre aparecem."
+    )
+    remote_only: bool = Field(False, description="Mostrar só vagas remotas")
+    limit: int = Field(10, ge=1, le=30)
+
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"resume_text": _EXAMPLE_RESUME, "levels": ["estagio", "junior"]}]}
+    )
+
+
+class RecommendedJob(BaseModel):
+    id: int
+    title: str
+    url: str
+    created_at: datetime
+    labels: list[str]
+    seniority: str | None
+    modality: str | None
+    score: int = Field(..., ge=0, le=100)
+    level: Literal["alta", "media", "baixa"]
+    matched_skills: list[str]
+    missing_required: list[str]
+    missing_nice: list[str]
+    description: str = Field(..., description="Texto da vaga usado na comparação")
+
+
+class JobRecommendationResponse(BaseModel):
+    source: str
+    fetched_at: datetime | None
+    stale: bool = Field(..., description="True se o GitHub falhou e estas vagas vieram do cache")
+    total_open: int
+    jobs: list[RecommendedJob]
+
+
+class ResumeTextResponse(BaseModel):
+    text: str
+    characters: int
