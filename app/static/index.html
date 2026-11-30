@@ -154,6 +154,8 @@
   .job p { margin: 0 0 4px; font-size: 14px; }
   .job p b { font-weight: 700; }
   .job .row { margin-top: 10px; }
+  a.btn { display: inline-block; text-decoration: none; }
+  .job .btn-small { padding: 8px 16px; font-size: 15px; }
 
   footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--ink-soft); font-size: 14px; }
 
@@ -534,6 +536,16 @@ function renderJob(job) {
   body.append(lacks);
 
   const actions = el("div", { class: "row" });
+  // "Ver vaga": página do anúncio. "Candidatar-se": o link que a empresa indicou.
+  const external = (href, label, cls) =>
+    el("a", { class: cls, href, target: "_blank", rel: "noopener noreferrer" }, label);
+  if (safeUrl !== "#") actions.append(external(safeUrl, "Ver vaga", "btn btn-small"));
+  const apply = job.apply_url || "";
+  if (/^(https:\/\/|http:\/\/|mailto:)/i.test(apply)) {
+    const label = { email: "Candidatar-se por e-mail", whatsapp: "Candidatar-se pelo WhatsApp" }[job.apply_kind]
+      || "Candidatar-se no site da empresa";
+    actions.append(external(apply, label, "btn btn-quiet"));
+  }
   const detail = el("button", { class: "btn btn-quiet", type: "button" }, "Ver análise completa");
   detail.addEventListener("click", () => {
     $("job").value = job.description;
