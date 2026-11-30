@@ -588,6 +588,46 @@
     }
    ],
    "project": "Ler a documentação oficial de uma ferramenta em inglês e escrever um resumo"
+  },
+  "Flutter": {
+   "hours": 30,
+   "resources": [
+    {
+     "title": "Documentação do Flutter",
+     "url": "https://docs.flutter.dev/get-started"
+    }
+   ],
+   "project": "Um app de lista de tarefas com Flutter"
+  },
+  "React Native": {
+   "hours": 25,
+   "resources": [
+    {
+     "title": "Documentação do React Native",
+     "url": "https://reactnative.dev/docs/getting-started"
+    }
+   ],
+   "project": "Um app que consome uma API sua"
+  },
+  "Cypress": {
+   "hours": 10,
+   "resources": [
+    {
+     "title": "Documentação do Cypress",
+     "url": "https://docs.cypress.io/"
+    }
+   ],
+   "project": "Testes de ponta a ponta para uma página sua"
+  },
+  "Testes de API": {
+   "hours": 6,
+   "resources": [
+    {
+     "title": "Postman Learning Center",
+     "url": "https://learning.postman.com/"
+    }
+   ],
+   "project": "Uma coleção de testes para todos os endpoints de uma API sua"
   }
  },
  "categories": {
@@ -665,6 +705,30 @@
    "hours": 0,
    "resources": [],
    "project": "Escreva no currículo um exemplo concreto em que você usou {skill}"
+  },
+  "Mobile": {
+   "hours": 30,
+   "resources": [
+    {
+     "title": "Roadmap de Android",
+     "url": "https://roadmap.sh/android"
+    },
+    {
+     "title": "Roadmap de iOS",
+     "url": "https://roadmap.sh/ios"
+    }
+   ],
+   "project": "Um app simples com {skill} que consome uma API pública"
+  },
+  "Qualidade (QA)": {
+   "hours": 12,
+   "resources": [
+    {
+     "title": "Roadmap de QA",
+     "url": "https://roadmap.sh/qa"
+    }
+   ],
+   "project": "Automatizar os testes principais de um projeto seu com {skill}"
   }
  }
 }
