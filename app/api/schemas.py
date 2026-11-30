@@ -136,7 +136,9 @@ class JobRecommendationRequest(BaseModel):
 class RecommendedJob(BaseModel):
     id: int
     title: str
-    url: str
+    url: str = Field(..., description="Página da vaga (issue no GitHub)")
+    apply_url: str | None = Field(None, description="Link para se candidatar (site, formulário, e-mail ou WhatsApp)")
+    apply_kind: Literal["site", "email", "whatsapp"] | None = None
     created_at: datetime
     labels: list[str]
     seniority: str | None
