@@ -254,3 +254,60 @@ def test_snapshot_keeps_repo_of_each_posting():
     data = [dict(issue(9, "Vaga PHP", "PHP", []), repo="phpdevbr/vagas")]
     feed = GitHubJobSource(snapshot_url=SNAPSHOT, fetch=RoutedGitHub({"snapshot": (200, data, {})})).feed()
     assert feed.postings[0].community == "phpdevbr"
+
+
+# --- Link de candidatura -----------------------------------------------------------
+from app.services.jobs import extract_apply_link  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        (
+            "### Requisitos\n- Python\n\n### Como se candidatar\n\nEnvie seu CV no formulário "
+            "https://forms.gle/45hRpfEdqzKRGYAY6\n\n### Confirmações\n- [x] ok",
+            ("https://forms.gle/45hRpfEdqzKRGYAY6", "site"),
+        ),
+        (
+            "### Como se candidatar\nEnvie para **[info@mkdigital.ch](mailto:info@mkdigital.ch)** com o assunto X.",
+            ("mailto:info@mkdigital.ch", "email"),
+        ),
+        (
+            "### Como se candidatar\nFale pelo [WhatsApp](https://wa.me/5511999999999) ou "
+            "[aqui](https://empresa.com/vagas/123).",
+            ("https://empresa.com/vagas/123", "site"),
+        ),
+        (
+            "### Como se candidatar\nMande um e-mail para vagas@empresa.com.br.",
+            ("mailto:vagas@empresa.com.br", "email"),
+        ),
+        (
+            "## How to apply\nApply at https://jobs.lever.co/acme/abc).",
+            ("https://jobs.lever.co/acme/abc", "site"),
+        ),
+        (
+            "Vaga legal.\nPara se candidatar acesse https://empresa.gupy.io/jobs/42, até sexta.",
+            ("https://empresa.gupy.io/jobs/42", "site"),
+        ),
+    ],
+)
+def test_extract_apply_link(body, expected):
+    assert extract_apply_link(body) == expected
+
+
+def test_apply_link_ignores_github_and_unrelated_links():
+    body = (
+        "Conheça a empresa: https://empresa.com\n"
+        "### Como se candidatar\nComente nesta issue: https://github.com/backend-br/vagas/issues/1"
+    )
+    assert extract_apply_link(body) is None
+
+
+def test_recommendation_includes_apply_link(matcher):
+    body = "Requisitos:\n- Python\n- SQL\n\n### Como se candidatar\nhttps://forms.gle/abc"
+    posting = JobPosting(
+        1, "Dev Python Júnior", "https://github.com/backend-br/vagas/issues/1", body, (), "2026-11-20T10:00:00Z"
+    )
+    [job] = recommend_jobs(matcher, "Sei Python e SQL.", [posting])
+    assert job["apply_url"] == "https://forms.gle/abc"
+    assert job["apply_kind"] == "site"
