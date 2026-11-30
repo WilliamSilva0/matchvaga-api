@@ -67,9 +67,10 @@ def test_posting_reads_level_and_modality_from_labels(postings):
 
 
 def test_tech_labels_count_as_requirements():
-    posting = JobPosting(1, "Vaga", "", "Texto sem habilidades", ("Python", "Docker", "Remoto"), "2026-01-01")
-    assert "Requisitos: Python, Docker" in posting.matching_text
+    posting = JobPosting(1, "Vaga", "", "Texto sem habilidades", ("PJ", "Python", "Docker", "Remoto"), "2026-01-01")
+    assert "Tecnologias: Python, Docker" in posting.matching_text
     assert "Remoto" not in posting.matching_text
+    assert "PJ" not in posting.matching_text  # tipo de contrato não é habilidade
 
 
 def test_recommendation_orders_by_affinity(matcher, postings):
