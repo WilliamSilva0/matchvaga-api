@@ -134,10 +134,22 @@ def _kind(url: str) -> str:
     return "site"
 
 
+def _is_homepage(url: str) -> bool:
+    """ "https://empresa.com" ou "https://empresa.com/": site da empresa, não a página da vaga."""
+    path = url.split("//", 1)[-1].partition("/")[2]
+    return not path.strip("/")
+
+
+def _rank(url: str) -> int:
+    kind = _kind(url)
+    if kind == "site":
+        return 2 if _is_homepage(url) else 0
+    return {"email": 1, "whatsapp": 3}[kind]
+
+
 def _best(links: list[str]) -> tuple[str, str] | None:
-    """Prefere site/formulário; depois e-mail; por último WhatsApp."""
-    order = {"site": 0, "email": 1, "whatsapp": 2}
-    ranked = sorted(links, key=lambda url: order[_kind(url)])  # sort estável: mantém a ordem do texto
+    """Prefere formulário/página da vaga; depois e-mail; depois o site da empresa; por último WhatsApp."""
+    ranked = sorted(links, key=_rank)  # sort estável: mantém a ordem do texto
     return (ranked[0], _kind(ranked[0])) if ranked else None
 
 
