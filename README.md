@@ -24,7 +24,7 @@ sistema de triagem lê um currículo e transformar isso em feedback útil para e
 
 ## ✨ Funcionalidades
 
-- **Vagas reais recomendadas**: lê as vagas abertas de [backend-br/vagas](https://github.com/backend-br/vagas) pela API do GitHub, compara cada uma com o currículo e devolve as mais compatíveis, com filtros de nível e de trabalho remoto.
+- **Vagas reais recomendadas**: lê as vagas abertas de [backend-br/vagas](https://github.com/backend-br/vagas) pela API do GitHub e ordena por **afinidade** (F1 entre o quanto da vaga o candidato cobre e o quanto do currículo a vaga aproveita), com filtros de nível e de trabalho remoto.
 - **Nota de compatibilidade (0–100) explicável**: cada ponto da nota pode ser rastreado até uma habilidade ou termo.
 - **A vaga marcada**: a interface destaca no próprio texto da vaga o que o candidato já tem e o que falta, como um marca-texto.
 - **Leitura inteligente da vaga**: separa *Requisitos*, *Diferenciais* e *Benefícios* (ex.: "curso de inglês" nos benefícios não vira requisito).
@@ -68,8 +68,10 @@ nota = 100 × (0,80 × cobertura_de_habilidades + 0,20 × similaridade_textual)
 
 **Recomendação de vagas:** a API busca as vagas abertas no GitHub (com cache de 30 minutos e requisições
 condicionais por ETag, que não gastam o limite da API), transforma as labels de tecnologia em requisitos e roda
-o mesmo motor para cada vaga. Se o GitHub estiver fora do ar, devolve a última lista boa, marcada como
-desatualizada.
+o mesmo motor para cada vaga. A lista é ordenada por afinidade, a média harmônica (F1) entre a cobertura da
+vaga (revocação) e o aproveitamento do currículo (precisão). Assim, uma vaga curta que cita só "SQL e C#" não
+passa à frente de uma vaga Python detalhada que usa quase todo o perfil do candidato. Se o GitHub estiver fora
+do ar, devolve a última lista boa, marcada como desatualizada.
 
 Por que não usar só um LLM? Porque um motor determinístico é **grátis, rápido, testável e auditável**: o
 mesmo currículo sempre recebe a mesma nota, e dá para explicar o porquê. O LLM entra onde ele é melhor:

@@ -7,6 +7,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ### Adicionado
 - Recomendação de vagas reais (`POST /api/v1/jobs/recommendations`) a partir de github.com/backend-br/vagas,
   com filtros de nível e remoto, cache de 30 minutos, requisições condicionais (ETag) e fallback para o cache.
+- Ordenação por afinidade (F1 entre cobertura da vaga e aproveitamento do currículo), depois de testes com
+  vagas reais mostrarem que ordenar só pela compatibilidade favorecia vagas curtas.
 - Marcações das habilidades no texto da vaga (`job_highlights`), ignorando seções como "Benefícios".
 - Extração de texto de PDF (`POST /api/v1/resumes/text`).
 - Nova interface: currículo compartilhado, abas "Comparar com uma vaga" e "Vagas para mim", envio de PDF e vaga marcada.
