@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 import urllib.error
@@ -49,6 +50,51 @@ CONTRACT_LABELS = {"clt", "pj", "contrato", "freelance", "estagio"}
 EXCLUDED_LABELS = {"triagem-recusada", "link-quebrado", "stale"}
 # Labels internas que não interessam ao candidato.
 HIDDEN_LABELS = {"verificada", "em-triagem", "formato-sugerido", "dependencies"}
+
+
+# Localização: o repositório backend-br/vagas põe o local entre colchetes no título,
+# ex.: "[São Paulo, Brasil] ...", "[Remoto] ...", "[Cidade do México, México] ...".
+_BR_PLACES = (
+    "brasil",
+    "brazil",
+    "sao paulo",
+    "rio de janeiro",
+    "belo horizonte",
+    "curitiba",
+    "porto alegre",
+    "florianopolis",
+    "recife",
+    "salvador",
+    "fortaleza",
+    "brasilia",
+    "joao pessoa",
+    "campinas",
+    "goiania",
+    "manaus",
+    "belem",
+    "natal",
+    "vitoria",
+    "maceio",
+    "aracaju",
+    "teresina",
+    "sao luis",
+    "campina grande",
+)
+_BR_STATES = re.compile(r"\b(ac|al|ap|am|ba|ce|df|es|go|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to)\b")
+_PT_REMOTE = ("remoto", "home office", "100% remoto")
+
+
+def detect_country(title: str) -> str | None:
+    """'brasil', 'exterior' ou None (não dá para saber)."""
+    match = re.match(r"\s*\[([^\]]+)\]", title)
+    if not match:
+        return None
+    place = normalize(match.group(1))
+    if any(p in place for p in _BR_PLACES) or _BR_STATES.search(place):
+        return "brasil"
+    if any(p in place for p in _PT_REMOTE):
+        return "brasil"  # vaga remota anunciada em português, num repositório brasileiro
+    return "exterior"
 
 
 class JobSourceError(RuntimeError):
@@ -82,6 +128,10 @@ class JobPosting:
                 return MODALITY_LABELS[label]
         title = normalize(self.title)
         return "remoto" if "remote" in title or "remoto" in title else None
+
+    @property
+    def country(self) -> str | None:
+        return detect_country(self.title)
 
     @property
     def display_labels(self) -> list[str]:
@@ -236,6 +286,7 @@ def recommend_jobs(
     levels: set[str] | None = None,
     remote_only: bool = False,
     limit: int = 10,
+    brazil_only: bool = False,
 ) -> list[dict]:
     """Compara o currículo com cada vaga e devolve as de maior afinidade primeiro.
 
@@ -257,6 +308,8 @@ def recommend_jobs(
             continue
         if remote_only and posting.modality != "remoto":
             continue
+        if brazil_only and posting.country == "exterior":
+            continue  # vagas sem local informado continuam aparecendo
 
         result = matcher.match(resume_text, posting.matching_text)
         if not result.matched or not resume_skills:
@@ -272,6 +325,7 @@ def recommend_jobs(
                 "labels": posting.display_labels,
                 "seniority": posting.seniority,
                 "modality": posting.modality,
+                "country": posting.country,
                 "affinity": affinity,
                 "affinity_level": _affinity_level(affinity),
                 "score": result.score,
