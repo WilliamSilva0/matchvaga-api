@@ -116,6 +116,14 @@
   mark.falta_desejavel { text-decoration: underline dashed var(--clay); text-underline-offset: 4px; }
   .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--ink-soft); margin-top: 10px; }
 
+  .plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .plan li { border-left: 4px solid var(--clay); padding: 4px 0 4px 14px; }
+  .plan li.desejavel { border-left-style: dashed; }
+  .plan-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .plan-head b { font: 700 16px/1.3 var(--display); }
+  .plan-head span { font-size: 13px; color: var(--ink-soft); }
+  .plan p { margin: 4px 0 0; font-size: 14px; }
+  .plan a { font-size: 14px; margin-right: 12px; }
   .recs { margin: 0; padding-left: 20px; }
   .recs li { margin-bottom: 8px; }
   .source { font-size: 13px; color: var(--ink-soft); margin: 10px 0 0; }
@@ -228,6 +236,12 @@
             </div>
           </div>
 
+          <div class="box" id="plan-box">
+            <h4>Plano de estudos</h4>
+            <p class="hint" id="plan-total" style="margin-bottom:12px"></p>
+            <ol class="plan" id="plan"></ol>
+          </div>
+
           <div class="box">
             <h4>O que fazer agora</h4>
             <ul class="recs" id="recs"></ul>
@@ -256,8 +270,8 @@
         <div class="row">
           <button class="btn" id="find-jobs" type="button">Buscar vagas compatíveis</button>
         </div>
-        <p class="hint" style="margin-top:12px">Vagas abertas publicadas em
-          <a href="https://github.com/backend-br/vagas" rel="noopener">github.com/backend-br/vagas</a>,
+        <p class="hint" style="margin-top:12px">Vagas abertas publicadas por comunidades brasileiras no GitHub
+          (backend-br, soujava, phpdevbr, frontendbr, react-brasil, datascience-br e outras),
           ordenadas por afinidade: quanto da vaga você cobre e quanto do seu currículo a vaga aproveita.
           Vagas sem nível informado também aparecem.</p>
         <p class="status" id="jobs-status" role="status"></p>
@@ -426,6 +440,25 @@ function renderAnalysis(data, jobText) {
         "Nada! Você cobre tudo o que a vaga pede.");
 
   renderMarked(jobText, data.job_highlights || []);
+  const plan = data.study_plan || { items: [], total_hours: 0 };
+  $("plan-box").hidden = !plan.items.length;
+  $("plan-total").textContent = `Cerca de ${plan.total_hours} horas de estudo para chegar ao básico no que falta, começando pelos requisitos obrigatórios.`;
+  $("plan").replaceChildren(...plan.items.map((item) => {
+    const li = el("li", { class: item.importance });
+    const head = el("div", { class: "plan-head" });
+    head.append(el("b", {}, item.skill),
+                el("span", {}, `${item.importance === "obrigatoria" ? "Requisito" : "Diferencial"}${item.hours ? ` · cerca de ${item.hours} h` : ""}`));
+    li.append(head);
+    const links = el("p");
+    for (const r of item.resources) {
+      if (r.url.startsWith("https://")) links.append(el("a", { href: r.url, target: "_blank", rel: "noopener" }, r.title));
+    }
+    if (links.childNodes.length) li.append(links);
+    const project = el("p");
+    project.append(el("b", {}, "Para o portfólio: "), document.createTextNode(item.project));
+    li.append(project);
+    return li;
+  }));
   $("recs").replaceChildren(...data.feedback.recommendations.map((r) => el("li", {}, r)));
   $("feedback-source").textContent = data.feedback.source === "llm"
     ? "Recomendações escritas por um modelo de linguagem."
@@ -485,6 +518,7 @@ function renderJob(job) {
   if (job.seniority) tags.append(el("span", { class: "tag" }, SENIORITY[job.seniority] || job.seniority));
   if (job.modality) tags.append(el("span", { class: "tag" }, MODALITY[job.modality] || job.modality));
   if (job.country === "exterior") tags.append(el("span", { class: "tag" }, "Exterior"));
+  if (job.community) tags.append(el("span", { class: "tag" }, job.community));
   tags.append(el("span", { class: "tag" }, daysAgo(job.created_at)));
   body.append(tags);
 
