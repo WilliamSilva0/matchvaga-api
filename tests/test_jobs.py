@@ -311,3 +311,15 @@ def test_recommendation_includes_apply_link(matcher):
     [job] = recommend_jobs(matcher, "Sei Python e SQL.", [posting])
     assert job["apply_url"] == "https://forms.gle/abc"
     assert job["apply_kind"] == "site"
+
+
+def test_apply_link_prefers_email_over_company_homepage():
+    body = (
+        "### Como se candidatar\nConheça a empresa em https://www.mkdigital.ch e envie para "
+        "[info@mkdigital.ch](mailto:info@mkdigital.ch)."
+    )
+    assert extract_apply_link(body) == ("mailto:info@mkdigital.ch", "email")
+
+
+def test_apply_link_uses_homepage_when_it_is_the_only_option():
+    assert extract_apply_link("### Como se candidatar\nAcesse https://empresa.com/") == ("https://empresa.com/", "site")
