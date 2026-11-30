@@ -14,9 +14,9 @@ sistema de triagem lê um currículo e transformar isso em feedback útil para e
 ![Demonstração do MatchVaga](docs/img/demo.png)
 
 <!-- DEMO -->
-> 📄 **Documentação interativa:** `/docs` (Swagger) · Rode localmente em 1 minuto ([como rodar](#-como-rodar)) ou publique a sua cópia:
+> 🔗 **Demo online:** [https://matchvaga-api.onrender.com](https://matchvaga-api.onrender.com) · 📄 **Documentação interativa:** [https://matchvaga-api.onrender.com/docs](https://matchvaga-api.onrender.com/docs)
 >
-> [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/WilliamSilva0/matchvaga-api)
+> _Hospedado no plano gratuito do Render: o primeiro acesso pode levar até 1 minuto._
 <!-- /DEMO -->
 
 ---
@@ -201,9 +201,10 @@ O GitHub Actions roda lint, testes (Python 3.11, 3.12 e 3.13) e o build da image
 
 ## ☁️ Deploy gratuito (Render)
 
-O repositório inclui um *blueprint* (`render.yaml`): basta clicar no botão **Deploy to Render** no topo
-deste README, entrar com o GitHub e confirmar. O Render constrói a imagem Docker, usa o plano gratuito
-e monitora a rota `/health`.
+O repositório inclui um *blueprint* (`render.yaml`): basta clicar no botão abaixo, entrar com o GitHub e
+confirmar. O Render constrói a imagem Docker, usa o plano gratuito e monitora a rota `/health`.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/WilliamSilva0/matchvaga-api)
 
 > No plano gratuito o banco SQLite é apagado quando o serviço reinicia, o que é aceitável para uma demonstração.
 
