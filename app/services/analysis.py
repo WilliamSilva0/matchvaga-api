@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from app.config import Settings
 from app.core.feedback import FeedbackGenerator, LLMFeedback, RuleBasedFeedback
-from app.core.matcher import ResumeJobMatcher
+from app.core.job_parser import ignored_ranges
+from app.core.matcher import MatchResult, ResumeJobMatcher
 from app.db.repository import AnalysisRepository
 
 
@@ -38,7 +39,20 @@ class AnalysisService:
     def analyze(self, resume_text: str, job_text: str) -> dict:
         result = self.matcher.match(resume_text, job_text)
         feedback = self.feedback.generate(result, resume_text, job_text)
-        return self.repository.save({**result.to_dict(), "feedback": feedback.to_dict()})
+        saved = self.repository.save({**result.to_dict(), "feedback": feedback.to_dict()})
+        # Marcações para a interface destacar as habilidades no texto da vaga.
+        # Não vão para o banco: só fazem sentido junto do texto, que não guardamos.
+        return {**saved, "job_highlights": self.highlights(result, job_text)}
+
+    def highlights(self, result: MatchResult, job_text: str) -> list[dict]:
+        status = {r.skill: "tem" for r in result.matched}
+        status.update({r.skill: f"falta_{r.importance.value}" for r in result.missing})
+        ignored = ignored_ranges(job_text, self.matcher.extractor)
+        return [
+            {"start": span.start, "end": span.end, "skill": span.skill.name, "status": status[span.skill]}
+            for span in self.matcher.extractor.find_spans(job_text)
+            if span.skill in status and not any(a <= span.start < b for a, b in ignored)
+        ]
 
     def extract_skills(self, text: str) -> dict:
         return _group_by_category(sorted(self.matcher.extractor.extract(text)))

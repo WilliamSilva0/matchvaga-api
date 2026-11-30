@@ -1,0 +1,254 @@
+"""Vagas reais: busca e recomendação.
+
+Fonte: o repositório público github.com/backend-br/vagas, onde empresas publicam
+vagas de back-end como issues, com labels de nível (Júnior, Pleno...), modalidade
+(Remoto, Híbrido...) e tecnologias. Lemos pela API oficial do GitHub.
+
+Cuidados de engenharia:
+- Cache em memória (padrão: 30 min): a API do GitHub permite só 60 requisições
+  por hora sem autenticação, e as vagas não mudam a cada segundo.
+- Requisição condicional (ETag): se nada mudou, o GitHub responde 304 e essa
+  resposta NÃO conta no limite.
+- Se o GitHub falhar, devolvemos o último resultado bom marcado como "stale"
+  (desatualizado) em vez de quebrar a página.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import threading
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from app.core.job_parser import detect_seniority
+from app.core.matcher import ResumeJobMatcher
+from app.core.text import normalize
+
+logger = logging.getLogger(__name__)
+
+# Labels do repositório que classificam a vaga.
+LEVEL_LABELS = {
+    "estagiario": "estagio",
+    "junior": "junior",
+    "pleno": "pleno",
+    "senior": "senior",
+    "especialista": "especialista",
+}
+MODALITY_LABELS = {"remoto": "remoto", "hibrido": "hibrido", "presencial": "presencial"}
+# Labels de moderação: vaga recusada, link quebrado ou abandonada não é recomendada.
+EXCLUDED_LABELS = {"triagem-recusada", "link-quebrado", "stale"}
+# Labels internas que não interessam ao candidato.
+HIDDEN_LABELS = {"verificada", "em-triagem", "formato-sugerido", "dependencies"}
+
+
+class JobSourceError(RuntimeError):
+    """Não foi possível obter vagas (e não há cache para usar)."""
+
+
+@dataclass(frozen=True)
+class JobPosting:
+    id: int
+    title: str
+    url: str
+    body: str
+    labels: tuple[str, ...]
+    created_at: str
+
+    @property
+    def _normalized_labels(self) -> set[str]:
+        return {normalize(label) for label in self.labels}
+
+    @property
+    def seniority(self) -> str | None:
+        for label in self._normalized_labels:
+            if label in LEVEL_LABELS:
+                return LEVEL_LABELS[label]
+        return detect_seniority(self.title)
+
+    @property
+    def modality(self) -> str | None:
+        for label in self._normalized_labels:
+            if label in MODALITY_LABELS:
+                return MODALITY_LABELS[label]
+        title = normalize(self.title)
+        return "remoto" if "remote" in title or "remoto" in title else None
+
+    @property
+    def display_labels(self) -> list[str]:
+        return [label for label in self.labels if normalize(label) not in HIDDEN_LABELS]
+
+    @property
+    def matching_text(self) -> str:
+        """Texto usado na comparação. As labels de tecnologia entram como requisitos."""
+        techs = [
+            label
+            for label in self.display_labels
+            if normalize(label) not in LEVEL_LABELS and normalize(label) not in MODALITY_LABELS
+        ]
+        header = f"{self.title}\nRequisitos: {', '.join(techs)}\n" if techs else f"{self.title}\n"
+        return header + self.body
+
+
+@dataclass(frozen=True)
+class JobFeed:
+    postings: list[JobPosting]
+    fetched_at: str
+    stale: bool
+    source: str
+
+
+# GET que devolve (status, json, headers). Injetável nos testes.
+FetchJSON = Callable[[str, dict, float], tuple[int, object, dict]]
+
+
+def _urllib_get_json(url: str, headers: dict, timeout: float) -> tuple[int, object, dict]:
+    request = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 (URL fixa do GitHub)
+            return response.status, json.loads(response.read().decode("utf-8")), dict(response.headers)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 304:  # "nada mudou desde o seu ETag"
+            return 304, None, dict(exc.headers)
+        raise
+
+
+def _parse_issue(issue: dict) -> JobPosting | None:
+    if "pull_request" in issue:  # a API de issues também lista PRs
+        return None
+    labels = tuple(label["name"] for label in issue.get("labels", []))
+    if {normalize(label) for label in labels} & EXCLUDED_LABELS:
+        return None
+    return JobPosting(
+        id=issue["number"],
+        title=issue["title"].strip(),
+        url=issue["html_url"],
+        body=issue.get("body") or "",
+        labels=labels,
+        created_at=issue["created_at"],
+    )
+
+
+class GitHubJobSource:
+    def __init__(
+        self,
+        repo: str = "backend-br/vagas",
+        token: str | None = None,
+        cache_seconds: float = 1800,
+        max_items: int = 100,
+        timeout: float = 10.0,
+        fetch: FetchJSON = _urllib_get_json,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.repo = repo
+        self.token = token
+        self.cache_seconds = cache_seconds
+        self.max_items = min(max_items, 100)  # limite por página da API
+        self.timeout = timeout
+        self._fetch = fetch
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._postings: list[JobPosting] | None = None
+        self._etag: str | None = None
+        self._fetched_at: str | None = None
+        self._expires_at = 0.0
+
+    @property
+    def source(self) -> str:
+        return f"github.com/{self.repo}"
+
+    def _headers(self) -> dict:
+        headers = {"Accept": "application/vnd.github+json", "User-Agent": "matchvaga-api"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        if self._etag and self._postings is not None:
+            headers["If-None-Match"] = self._etag
+        return headers
+
+    def feed(self) -> JobFeed:
+        with self._lock:  # evita várias atualizações simultâneas
+            now = self._clock()
+            if self._postings is not None and now < self._expires_at:
+                return self._snapshot(stale=False)
+
+            url = (
+                f"https://api.github.com/repos/{self.repo}/issues"
+                f"?state=open&sort=created&direction=desc&per_page={self.max_items}"
+            )
+            try:
+                status, data, headers = self._fetch(url, self._headers(), self.timeout)
+                if status == 304 and self._postings is not None:
+                    logger.info("Vagas sem mudanças (304), cache renovado")
+                else:
+                    postings = [p for p in map(_parse_issue, data) if p is not None]
+                    self._postings = postings
+                    self._etag = headers.get("ETag") or headers.get("etag")
+                    self._fetched_at = datetime.now(UTC).isoformat()
+                    logger.info("Vagas atualizadas: %d abertas", len(postings))
+                self._expires_at = now + self.cache_seconds
+                return self._snapshot(stale=False)
+            except Exception as exc:  # rede, limite da API, JSON inválido...
+                if self._postings is not None:
+                    logger.warning("Falha ao atualizar vagas, usando cache: %s", exc)
+                    return self._snapshot(stale=True)
+                raise JobSourceError("Não foi possível buscar as vagas no GitHub.") from exc
+
+    def _snapshot(self, stale: bool) -> JobFeed:
+        return JobFeed(
+            postings=list(self._postings or []),
+            fetched_at=self._fetched_at or "",
+            stale=stale,
+            source=self.source,
+        )
+
+
+def recommend_jobs(
+    matcher: ResumeJobMatcher,
+    resume_text: str,
+    postings: list[JobPosting],
+    levels: set[str] | None = None,
+    remote_only: bool = False,
+    limit: int = 10,
+) -> list[dict]:
+    """Compara o currículo com cada vaga e devolve as mais compatíveis primeiro.
+
+    Filtro de nível: vagas sem nível informado continuam aparecendo, porque muitas
+    empresas não marcam o nível e o candidato pode decidir pelo texto.
+    """
+    results = []
+    for posting in postings:
+        if levels and posting.seniority is not None and posting.seniority not in levels:
+            continue
+        if remote_only and posting.modality != "remoto":
+            continue
+
+        result = matcher.match(resume_text, posting.matching_text)
+        if not result.matched:
+            continue  # nenhuma habilidade em comum: não é uma recomendação útil
+
+        results.append(
+            {
+                "id": posting.id,
+                "title": posting.title,
+                "url": posting.url,
+                "created_at": posting.created_at,
+                "labels": posting.display_labels,
+                "seniority": posting.seniority,
+                "modality": posting.modality,
+                "score": result.score,
+                "level": result.level,
+                "matched_skills": [r.skill.name for r in result.matched],
+                "missing_required": [r.skill.name for r in result.missing_required],
+                "missing_nice": [r.skill.name for r in result.missing_nice],
+                "description": posting.matching_text,
+            }
+        )
+
+    # Maior nota primeiro; no empate, a vaga mais recente.
+    results.sort(key=lambda r: r["created_at"], reverse=True)
+    results.sort(key=lambda r: r["score"], reverse=True)  # sort é estável: mantém o desempate
+    return results[:limit]
