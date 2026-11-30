@@ -248,7 +248,10 @@
               <label class="check"><input type="checkbox" name="level" value="senior"> Sênior</label>
             </div>
           </fieldset>
-          <label class="check" style="width:fit-content"><input type="checkbox" id="remote"> Só vagas remotas</label>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="brazil" checked> Só vagas no Brasil</label>
+            <label class="check"><input type="checkbox" id="remote"> Só vagas remotas</label>
+          </div>
         </div>
         <div class="row">
           <button class="btn" id="find-jobs" type="button">Buscar vagas compatíveis</button>
@@ -481,6 +484,7 @@ function renderJob(job) {
   const tags = el("div", { class: "tags" });
   if (job.seniority) tags.append(el("span", { class: "tag" }, SENIORITY[job.seniority] || job.seniority));
   if (job.modality) tags.append(el("span", { class: "tag" }, MODALITY[job.modality] || job.modality));
+  if (job.country === "exterior") tags.append(el("span", { class: "tag" }, "Exterior"));
   tags.append(el("span", { class: "tag" }, daysAgo(job.created_at)));
   body.append(tags);
 
@@ -520,7 +524,7 @@ async function findJobs() {
     const data = await api("/api/v1/jobs/recommendations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ resume_text: resume, levels, remote_only: $("remote").checked, limit: 15 }),
+      body: JSON.stringify({ resume_text: resume, levels, remote_only: $("remote").checked, brazil_only: $("brazil").checked, limit: 15 }),
     });
     $("jobs").replaceChildren(...data.jobs.map(renderJob));
     const note = data.stale ? " O GitHub não respondeu agora, então estas vagas são da última atualização." : "";
