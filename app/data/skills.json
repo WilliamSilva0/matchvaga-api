@@ -24,7 +24,7 @@
     {"name": "NestJS", "category": "Back-end", "aliases": ["nestjs", "nest.js"], "implies": ["Node.js"]},
     {"name": ".NET", "category": "Back-end", "aliases": [".net", "dotnet", "asp.net", ".net core"]},
     {"name": "Laravel", "category": "Back-end", "aliases": ["laravel"]},
-    {"name": "APIs REST", "category": "Back-end", "aliases": ["api rest", "rest api", "restful", "rest", "apis restful"]},
+    {"name": "APIs REST", "category": "Back-end", "aliases": ["api rest", "apis rest", "rest api", "restful", "rest", "apis restful"]},
     {"name": "GraphQL", "category": "Back-end", "aliases": ["graphql"]},
     {"name": "Microsserviços", "category": "Back-end", "aliases": ["microsservico", "microservico", "microservice", "microsservicos", "microservicos"]},
     {"name": "Mensageria", "category": "Back-end", "aliases": ["mensageria", "rabbitmq", "kafka", "fila de mensagens", "message broker"]},
