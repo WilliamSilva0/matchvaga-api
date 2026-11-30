@@ -12,7 +12,9 @@ Também **recomenda vagas reais abertas**, ordenadas pela compatibilidade com o 
 Construí este projeto enquanto procuro meu primeiro estágio: queria entender, na prática, como um
 sistema de triagem lê um currículo e transformar isso em feedback útil para estudantes como eu.
 
-![Demonstração do MatchVaga](docs/img/demo.png)
+| Vagas reais, ordenadas por afinidade | Análise de uma vaga, com o texto marcado |
+|---|---|
+| ![Vagas recomendadas](docs/img/demo-vagas.png) | ![Análise de uma vaga](docs/img/demo-analise.png) |
 
 <!-- DEMO -->
 > 🔗 **Demo online:** [https://matchvaga-api.onrender.com](https://matchvaga-api.onrender.com) · 📄 **Documentação interativa:** [https://matchvaga-api.onrender.com/docs](https://matchvaga-api.onrender.com/docs)
@@ -66,9 +68,11 @@ nota = 100 × (0,80 × cobertura_de_habilidades + 0,20 × similaridade_textual)
 - **Cobertura de habilidades**: pesos 1,0 para requisitos obrigatórios e 0,5 para diferenciais.
 - **Similaridade textual**: cosseno entre vetores *bag-of-words* com TF sublinear (`1 + log(tf)`), normalizado.
 
-**Recomendação de vagas:** a API busca as vagas abertas no GitHub (com cache de 30 minutos e requisições
-condicionais por ETag, que não gastam o limite da API), transforma as labels de tecnologia em requisitos e roda
-o mesmo motor para cada vaga. A lista é ordenada por afinidade, a média harmônica (F1) entre a cobertura da
+**Recomendação de vagas:** um workflow agendado do GitHub Actions (`.github/workflows/vagas.yml`) copia as vagas
+abertas para o branch `dados` a cada 6 horas; a API lê essa cópia (com cache de 30 minutos e ETag) e, se ela
+falhar, consulta a API do GitHub diretamente. Isso foi necessário porque servidores gratuitos compartilham IP e o
+limite de 60 requisições/hora da API sem autenticação acabava. As labels de tecnologia viram requisitos e o
+mesmo motor roda para cada vaga. A lista é ordenada por afinidade, a média harmônica (F1) entre a cobertura da
 vaga (revocação) e o aproveitamento do currículo (precisão). Assim, uma vaga curta que cita só "SQL e C#" não
 passa à frente de uma vaga Python detalhada que usa quase todo o perfil do candidato. Se o GitHub estiver fora
 do ar, devolve a última lista boa, marcada como desatualizada.
