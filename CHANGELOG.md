@@ -2,6 +2,13 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.4.0] - 2026-11-30
+
+### Adicionado
+- Botões "Ver vaga" e "Candidatar-se" em cada vaga recomendada. O link de candidatura (site, formulário,
+  e-mail ou WhatsApp) é extraído da seção "Como se candidatar" do anúncio; a API devolve `apply_url` e
+  `apply_kind`.
+
 ## [1.3.0] - 2026-11-30
 
 ### Adicionado
