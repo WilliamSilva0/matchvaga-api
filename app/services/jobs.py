@@ -40,6 +40,8 @@ LEVEL_LABELS = {
     "especialista": "especialista",
 }
 MODALITY_LABELS = {"remoto": "remoto", "hibrido": "hibrido", "presencial": "presencial"}
+# Tipo de contratação: aparece como etiqueta, mas não é habilidade.
+CONTRACT_LABELS = {"clt", "pj", "contrato", "freelance", "estagio"}
 # Labels de moderação: vaga recusada, link quebrado ou abandonada não é recomendada.
 EXCLUDED_LABELS = {"triagem-recusada", "link-quebrado", "stale"}
 # Labels internas que não interessam ao candidato.
@@ -85,12 +87,9 @@ class JobPosting:
     @property
     def matching_text(self) -> str:
         """Texto usado na comparação. As labels de tecnologia entram como requisitos."""
-        techs = [
-            label
-            for label in self.display_labels
-            if normalize(label) not in LEVEL_LABELS and normalize(label) not in MODALITY_LABELS
-        ]
-        header = f"{self.title}\nRequisitos: {', '.join(techs)}\n" if techs else f"{self.title}\n"
+        not_skills = LEVEL_LABELS.keys() | MODALITY_LABELS.keys() | CONTRACT_LABELS
+        techs = [label for label in self.display_labels if normalize(label) not in not_skills]
+        header = f"{self.title}\nTecnologias: {', '.join(techs)}\n" if techs else f"{self.title}\n"
         return header + self.body
 
 
