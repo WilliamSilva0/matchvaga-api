@@ -89,3 +89,9 @@ def test_new_areas(extractor, text, expected):
 
 def test_rails_word_alone_is_not_ruby_on_rails(extractor):
     assert "Ruby on Rails" not in names(extractor, "Trabalho com trilhos (rails) ferroviários")
+
+
+def test_react_native_is_not_also_react():
+    found = {s.name for s in SkillExtractor.from_file().extract("Requisitos: React Native e Flutter")}
+    assert "React Native" in found
+    assert "React" not in found
