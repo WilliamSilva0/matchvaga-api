@@ -31,7 +31,7 @@ sistema de triagem lê um currículo e transformar isso em feedback útil para e
 - **Plano de estudos**: para cada habilidade que falta, links gratuitos e oficiais, horas estimadas e um mini-projeto para provar a habilidade no portfólio.
 - **A vaga marcada**: a interface destaca no próprio texto da vaga o que o candidato já tem e o que falta, como um marca-texto.
 - **Leitura inteligente da vaga**: separa *Requisitos*, *Diferenciais* e *Benefícios* (ex.: "curso de inglês" nos benefícios não vira requisito).
-- **Extração de 85 habilidades** técnicas e comportamentais, tratando casos difíceis (`C#` ≠ `C`, `JavaScript` ≠ `Java`) e **habilidades implícitas** (quem sabe PostgreSQL sabe SQL; quem usa FastAPI sabe Python).
+- **Extração de 108 habilidades** técnicas e comportamentais, tratando casos difíceis (`C#` ≠ `C`, `JavaScript` ≠ `Java`) e **habilidades implícitas** (quem sabe PostgreSQL sabe SQL; quem usa FastAPI sabe Python).
 - **Upload de currículo em PDF**.
 - **Feedback com LLM opcional** (OpenAI, Groq, Ollama local ou qualquer API compatível) com *fallback* automático para regras se o LLM falhar.
 - **Privacidade por design (LGPD)**: e-mail, telefone e CPF são mascarados antes de qualquer envio externo, e o texto do currículo **não é armazenado**.

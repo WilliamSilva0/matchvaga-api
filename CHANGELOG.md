@@ -10,6 +10,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Vagas de mais 8 comunidades brasileiras no GitHub (soujava, phpdevbr, frontendbr, react-brasil, datascience-br,
   qa-brasil, androiddevbr, CocoaHeadsBrasil), com a comunidade de origem em cada vaga.
 - Filtro "Só vagas no Brasil", marcado por padrão.
+- Catálogo ampliado de 85 para 108 habilidades: mobile (Android, iOS, Flutter, React Native), QA (Cypress,
+  Selenium, Playwright, testes de API), dados (Airflow, dbt, Databricks, Tableau) e observabilidade.
 
 ## [1.2.0] - 2026-11-30
 
