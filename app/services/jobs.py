@@ -107,7 +107,7 @@ _APPLY_HEADING = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 _NEXT_HEADING = re.compile(r"^\s*#{1,6}\s", re.MULTILINE)
-_APPLY_HINT = re.compile(r"candidat|aplicar|apply|inscrev|inscri[cç]|envie|curr[ií]culo|cv\b", re.IGNORECASE)
+_APPLY_HINT = re.compile(r"candidat|aplicar|apply|inscrev|inscri[cç]|envie|curr[ií]culo|cv\b|cadastr", re.IGNORECASE)
 _LINK = re.compile(
     r"\]\(\s*((?:https?://|mailto:)[^\s)]+)\s*\)|((?:https?://|mailto:)[^\s<>()\[\]\"'`*]+)", re.IGNORECASE
 )
@@ -166,12 +166,23 @@ def extract_apply_link(body: str) -> tuple[str, str] | None:
         email = _EMAIL.search(section)
         if email:
             return f"mailto:{email.group(0)}", "email"
-    # Sem seção própria: uma linha que fala em candidatura e traz um link.
-    for line in body.splitlines():
-        if _APPLY_HINT.search(line):
-            found = _best(_links(line))
-            if found:
-                return found
+    # Sem seção própria: uma linha que fala em candidatura e traz um link
+    # (às vezes o link vem logo na linha de baixo: "Cadastre-se agora!\nhttps://...").
+    lines = body.splitlines()
+    for i, line in enumerate(lines):
+        if not _APPLY_HINT.search(line):
+            continue
+        found = _best(_links(line)) or _best(_links("\n".join(lines[i + 1 : i + 3])))
+        if found:
+            return found
+        email = _EMAIL.search(line)
+        if email:
+            return f"mailto:{email.group(0)}", "email"
+    # Algumas comunidades põem o link da vaga sozinho na primeira linha do anúncio.
+    first = next((line.strip() for line in lines if line.strip()), "")
+    links = _links(first)
+    if len(links) == 1 and first.strip("<>").rstrip("/") == links[0].rstrip("/") and not _is_homepage(links[0]):
+        return links[0], _kind(links[0])
     return None
 
 
