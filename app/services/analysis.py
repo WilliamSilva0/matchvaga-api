@@ -10,6 +10,7 @@ from app.config import Settings
 from app.core.feedback import FeedbackGenerator, LLMFeedback, RuleBasedFeedback
 from app.core.job_parser import ignored_ranges
 from app.core.matcher import MatchResult, ResumeJobMatcher
+from app.core.study_plan import build_study_plan
 from app.db.repository import AnalysisRepository
 
 
@@ -39,7 +40,9 @@ class AnalysisService:
     def analyze(self, resume_text: str, job_text: str) -> dict:
         result = self.matcher.match(resume_text, job_text)
         feedback = self.feedback.generate(result, resume_text, job_text)
-        saved = self.repository.save({**result.to_dict(), "feedback": feedback.to_dict()})
+        saved = self.repository.save(
+            {**result.to_dict(), "feedback": feedback.to_dict(), "study_plan": build_study_plan(result.missing)}
+        )
         # Marcações para a interface destacar as habilidades no texto da vaga.
         # Não vão para o banco: só fazem sentido junto do texto, que não guardamos.
         return {**saved, "job_highlights": self.highlights(result, job_text)}
