@@ -162,6 +162,7 @@ def recommend(body: JobRecommendationRequest, service: Service, job_source: JobS
         feed.postings,
         levels=set(body.levels),
         remote_only=body.remote_only,
+        brazil_only=body.brazil_only,
         limit=body.limit,
     )
     return {

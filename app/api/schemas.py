@@ -106,6 +106,7 @@ class JobRecommendationRequest(BaseModel):
         default_factory=list, description="Níveis desejados (vazio = todos). Vagas sem nível sempre aparecem."
     )
     remote_only: bool = Field(False, description="Mostrar só vagas remotas")
+    brazil_only: bool = Field(True, description="Esconder vagas no exterior")
     limit: int = Field(10, ge=1, le=30)
 
     model_config = ConfigDict(
@@ -121,6 +122,7 @@ class RecommendedJob(BaseModel):
     labels: list[str]
     seniority: str | None
     modality: str | None
+    country: Literal["brasil", "exterior"] | None = None
     affinity: int = Field(
         ..., ge=0, le=100, description="F1 entre cobertura da vaga e aproveitamento do currículo (ordena a lista)"
     )
