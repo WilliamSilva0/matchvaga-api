@@ -1,0 +1,90 @@
+"""Extração de habilidades (skills) a partir de texto livre.
+
+Abordagem: um catálogo curado (app/data/skills.json) + expressões regulares com
+"fronteiras" cuidadosas. É a técnica de NER baseada em dicionário (gazetteer):
+simples, rápida, sem custo de API e 100% explicável — dá para dizer exatamente
+por que cada habilidade foi encontrada.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from app.core.text import normalize
+
+DEFAULT_CATALOG = Path(__file__).resolve().parent.parent / "data" / "skills.json"
+
+# Caracteres que, se aparecerem colados ao termo, indicam que é OUTRA palavra.
+# Ex.: "sql" dentro de "mysql" não conta; "java" dentro de "javascript" não conta;
+# "linguagem c" seguido de "#" é C#, não C.
+_WORD_CHARS = r"a-z0-9+#"
+
+
+@dataclass(frozen=True, order=True)
+class Skill:
+    name: str
+    category: str
+
+
+def _alias_pattern(alias: str) -> str:
+    escaped = re.escape(alias)
+    # Aceita plural simples no final do termo:
+    # "microsservico" casa com "microsservicos", "embedding" com "embeddings".
+    plural = "s?" if alias[-1].isalpha() else ""
+    return rf"(?<![{_WORD_CHARS}]){escaped}{plural}(?![{_WORD_CHARS}])"
+
+
+class SkillExtractor:
+    """Encontra habilidades conhecidas em um texto."""
+
+    def __init__(self, catalog: list[dict]) -> None:
+        self._patterns: list[tuple[Skill, re.Pattern[str]]] = []
+        by_name: dict[str, Skill] = {}
+        for entry in catalog:
+            skill = Skill(name=entry["name"], category=entry["category"])
+            by_name[skill.name] = skill
+            aliases = sorted({normalize(a) for a in entry["aliases"]}, key=len, reverse=True)
+            combined = "|".join(_alias_pattern(a) for a in aliases)
+            self._patterns.append((skill, re.compile(combined)))
+
+        # Habilidades implícitas: quem cita "PostgreSQL" sabe "SQL".
+        self._implies: dict[Skill, set[Skill]] = {
+            by_name[e["name"]]: {by_name[target] for target in e.get("implies", [])}
+            for e in catalog
+            if e.get("implies")
+        }
+
+    @classmethod
+    def from_file(cls, path: Path = DEFAULT_CATALOG) -> SkillExtractor:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return cls(data["skills"])
+
+    @property
+    def size(self) -> int:
+        return len(self._patterns)
+
+    @property
+    def skills(self) -> list[Skill]:
+        """Todas as habilidades do catálogo, na ordem do arquivo."""
+        return [skill for skill, _ in self._patterns]
+
+    def extract(self, text: str) -> set[Skill]:
+        """Retorna o conjunto de habilidades mencionadas no texto."""
+        normalized = normalize(text)
+        found = {skill for skill, pattern in self._patterns if pattern.search(normalized)}
+        # Repete até estabilizar, para cadeias como NestJS -> Node.js -> (outras).
+        while True:
+            implied = set().union(*(self._implies.get(s, set()) for s in found)) - found
+            if not implied:
+                return found
+            found |= implied
+
+
+@lru_cache(maxsize=1)
+def default_extractor() -> SkillExtractor:
+    """Instância única (o catálogo é carregado e compilado só uma vez)."""
+    return SkillExtractor.from_file()
