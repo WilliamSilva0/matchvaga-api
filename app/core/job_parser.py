@@ -103,6 +103,38 @@ def _detect_header(line: str, has_skills: bool) -> _Section | None:
     return None
 
 
+@dataclass(frozen=True)
+class _Line:
+    start: int  # posição do início da linha no texto original
+    end: int
+    section: _Section
+    skills: frozenset[Skill]
+    text: str  # linha normalizada
+
+
+def _scan_lines(job_text: str, extractor: SkillExtractor) -> list[_Line]:
+    """Percorre a vaga linha a linha, sabendo em que seção cada linha está."""
+    lines: list[_Line] = []
+    current = _Section.NEUTRAL
+    position = 0
+    for raw_line in job_text.splitlines(keepends=True):
+        start, position = position, position + len(raw_line)
+        line = normalize(raw_line)
+        if not line.strip():
+            continue
+        skills = frozenset(extractor.extract(line))
+        header = _detect_header(line.rstrip("\r\n"), has_skills=bool(skills))
+        if header is not None:
+            current = header
+        lines.append(_Line(start, position, current, skills, line))
+    return lines
+
+
+def ignored_ranges(job_text: str, extractor: SkillExtractor) -> list[tuple[int, int]]:
+    """Trechos da vaga que não contam como requisito (ex.: "Benefícios")."""
+    return [(ln.start, ln.end) for ln in _scan_lines(job_text, extractor) if ln.section is _Section.IGNORED]
+
+
 def parse_requirements(job_text: str, extractor: SkillExtractor) -> list[JobRequirement]:
     """Lista as habilidades da vaga, cada uma com sua importância.
 
@@ -115,24 +147,15 @@ def parse_requirements(job_text: str, extractor: SkillExtractor) -> list[JobRequ
     Se a habilidade aparece em mais de um lugar, vale a maior importância.
     """
     found: dict[Skill, Importance] = {}
-    current = _Section.NEUTRAL
 
-    for raw_line in job_text.splitlines():
-        line = normalize(raw_line)
-        if not line.strip():
-            continue
-        skills = extractor.extract(line)
-        header = _detect_header(line, has_skills=bool(skills))
-        if header is not None:
-            current = header
-
-        if current is _Section.IGNORED or not skills:
+    for line in _scan_lines(job_text, extractor):
+        if line.section is _Section.IGNORED or not line.skills:
             continue
 
-        nice = current is _Section.NICE or bool(_INLINE_NICE.search(line))
+        nice = line.section is _Section.NICE or bool(_INLINE_NICE.search(line.text))
         importance = Importance.NICE_TO_HAVE if nice else Importance.REQUIRED
 
-        for skill in skills:
+        for skill in line.skills:
             previous = found.get(skill)
             if previous is None or IMPORTANCE_WEIGHT[importance] > IMPORTANCE_WEIGHT[previous]:
                 found[skill] = importance

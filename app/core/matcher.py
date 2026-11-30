@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from app.core.job_parser import Importance, JobRequirement, detect_seniority, parse_requirements
 from app.core.similarity import cosine_similarity
@@ -90,9 +91,15 @@ def score_level(score: int) -> str:
 class ResumeJobMatcher:
     def __init__(self, extractor: SkillExtractor | None = None) -> None:
         self.extractor = extractor or default_extractor()
+        # Cache: a mesma vaga é comparada com muitos currículos (ex.: recomendação de vagas),
+        # então guardamos o resultado da leitura de cada texto de vaga.
+        self._requirements = lru_cache(maxsize=512)(self._parse_requirements)
+
+    def _parse_requirements(self, job_text: str) -> tuple[JobRequirement, ...]:
+        return tuple(parse_requirements(job_text, self.extractor))
 
     def match(self, resume_text: str, job_text: str) -> MatchResult:
-        requirements = parse_requirements(job_text, self.extractor)
+        requirements = self._requirements(job_text)
         resume_skills = self.extractor.extract(resume_text)
 
         matched = [r for r in requirements if r.skill in resume_skills]

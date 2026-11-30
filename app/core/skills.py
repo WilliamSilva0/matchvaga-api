@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from app.core.text import normalize
+from app.core.text import normalize, normalize_with_map
 
 DEFAULT_CATALOG = Path(__file__).resolve().parent.parent / "data" / "skills.json"
 
@@ -82,6 +82,34 @@ class SkillExtractor:
             if not implied:
                 return found
             found |= implied
+
+    def find_spans(self, text: str) -> list[SkillSpan]:
+        """Posições (no texto original) de cada menção a uma habilidade, sem sobreposição."""
+        normalized, index = normalize_with_map(text)
+        spans = [
+            SkillSpan(start=index[m.start()], end=index[m.end() - 1] + 1, skill=skill)
+            for skill, pattern in self._patterns
+            for m in pattern.finditer(normalized)
+        ]
+        return _remove_overlaps(spans)
+
+
+@dataclass(frozen=True)
+class SkillSpan:
+    """Trecho do texto original onde uma habilidade foi citada."""
+
+    start: int
+    end: int
+    skill: Skill
+
+
+def _remove_overlaps(spans: list[SkillSpan]) -> list[SkillSpan]:
+    """Se dois trechos se sobrepõem ("node.js" contém "js"), fica o mais longo."""
+    kept: list[SkillSpan] = []
+    for span in sorted(spans, key=lambda s: (s.start, -(s.end - s.start))):
+        if not kept or span.start >= kept[-1].end:
+            kept.append(span)
+    return kept
 
 
 @lru_cache(maxsize=1)

@@ -40,6 +40,21 @@ def normalize(text: str) -> str:
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
+def normalize_with_map(text: str) -> tuple[str, list[int]]:
+    """Normaliza como `normalize`, guardando de qual caractere original veio cada caractere.
+
+    Necessário para marcar trechos no texto ORIGINAL (com acentos) a partir de
+    buscas feitas no texto normalizado.
+    """
+    chars: list[str] = []
+    index: list[int] = []
+    for position, char in enumerate(text):
+        for normalized_char in normalize(char):
+            chars.append(normalized_char)
+            index.append(position)
+    return "".join(chars), index
+
+
 def light_stem(token: str) -> str:
     """Stemming bem simples: remove o 's' do plural em palavras longas.
 
