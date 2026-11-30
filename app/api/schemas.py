@@ -58,6 +58,24 @@ class Highlight(BaseModel):
     status: Literal["tem", "falta_obrigatoria", "falta_desejavel"]
 
 
+class StudyResource(BaseModel):
+    title: str
+    url: str
+
+
+class StudyItem(BaseModel):
+    skill: str
+    importance: Literal["obrigatoria", "desejavel"]
+    hours: int = Field(..., description="Estimativa de horas para chegar ao nível básico")
+    resources: list[StudyResource]
+    project: str = Field(..., description="Mini-projeto para provar a habilidade no portfólio")
+
+
+class StudyPlan(BaseModel):
+    total_hours: int
+    items: list[StudyItem]
+
+
 class AnalysisResponse(BaseModel):
     id: str
     created_at: datetime
@@ -69,6 +87,7 @@ class AnalysisResponse(BaseModel):
     missing_skills: list[RequirementOut]
     extra_skills: list[SkillOut]
     feedback: FeedbackOut
+    study_plan: StudyPlan = Field(default_factory=lambda: StudyPlan(total_hours=0, items=[]))
     job_highlights: list[Highlight] = Field(
         default_factory=list, description="Onde cada habilidade aparece no texto da vaga (só na criação)"
     )
@@ -123,6 +142,7 @@ class RecommendedJob(BaseModel):
     seniority: str | None
     modality: str | None
     country: Literal["brasil", "exterior"] | None = None
+    community: str = Field("backend-br", description="Comunidade que publicou a vaga no GitHub")
     affinity: int = Field(
         ..., ge=0, le=100, description="F1 entre cobertura da vaga e aproveitamento do currículo (ordena a lista)"
     )
