@@ -214,3 +214,21 @@ def test_token_is_not_sent_to_the_snapshot():
     fake = FakeGitHub([(200, [], {})])
     GitHubJobSource(token="abc", snapshot_url=SNAPSHOT, fetch=fake).feed()
     assert "Authorization" not in fake.calls[0]["headers"]
+
+
+def test_detect_country():
+    from app.services.jobs import detect_country
+
+    assert detect_country("[São Paulo, Brasil] Dev Python") == "brasil"
+    assert detect_country("[João Pessoa - PB] Estágio") == "brasil"
+    assert detect_country("[Remoto] Back-end Júnior") == "brasil"
+    assert detect_country("[Cidade do México, México] Software Engineer") == "exterior"
+    assert detect_country("[Remote] Founding Engineer") == "exterior"
+    assert detect_country("Dev Python sem local") is None
+
+
+def test_brazil_only_filter(matcher):
+    br = JobPosting(1, "[Recife, PE] Dev Python", "", "Python e SQL", (), "2026-01-01")
+    mx = JobPosting(2, "[Cidade do México, México] Dev Python", "", "Python e SQL", (), "2026-01-01")
+    titles = {j["title"] for j in recommend_jobs(matcher, RESUME, [br, mx], brazil_only=True)}
+    assert titles == {"[Recife, PE] Dev Python"}
