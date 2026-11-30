@@ -72,14 +72,32 @@ def test_tech_labels_count_as_requirements():
     assert "Remoto" not in posting.matching_text
 
 
-def test_recommendation_orders_by_score(matcher, postings):
+def test_recommendation_orders_by_affinity(matcher, postings):
     jobs = recommend_jobs(matcher, RESUME, postings)
     titles = [j["title"] for j in jobs]
     assert titles[0] in {"Estágio Back-end Python", "[Remote] Backend Engineer"}
     assert titles.index("Dev Java Sênior") > titles.index("Estágio Back-end Python")
-    scores = [j["score"] for j in jobs]
-    assert scores == sorted(scores, reverse=True)
+    affinities = [j["affinity"] for j in jobs]
+    assert affinities == sorted(affinities, reverse=True)
     assert "Vaga Júnior PHP" not in titles  # nenhuma habilidade em comum: não é recomendada
+
+
+def test_affinity_prefers_jobs_that_use_more_of_the_profile(matcher):
+    # Vaga curta: 1 de 2 habilidades em comum (cobertura alta, mas usa pouco do perfil)
+    short = JobPosting(1, "Vaga .NET", "", "Requisitos: SQL e C#", (), "2026-01-01")
+    # Vaga detalhada: muitas habilidades, várias em comum com o currículo
+    detailed = JobPosting(
+        2,
+        "Vaga Python",
+        "",
+        "Requisitos: Python, SQL, Git, AWS, Redis, Kafka, Terraform, Java, Rust, Azure, Go, PHP, Ruby",
+        (),
+        "2026-01-01",
+    )
+    jobs = recommend_jobs(matcher, RESUME, [short, detailed])
+    by_title = {j["title"]: j for j in jobs}
+    assert by_title["Vaga .NET"]["score"] > by_title["Vaga Python"]["score"]  # cobre mais da vaga curta...
+    assert jobs[0]["title"] == "Vaga Python"  # ...mas a detalhada aproveita mais o perfil
 
 
 def test_recommendation_filters(matcher, postings):

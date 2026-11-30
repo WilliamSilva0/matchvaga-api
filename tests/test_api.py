@@ -158,7 +158,7 @@ def test_job_recommendations(client):
     assert body["total_open"] == 4
     titles = [j["title"] for j in body["jobs"]]
     assert "Dev Java Sênior" not in titles  # filtrada pelo nível
-    assert body["jobs"][0]["score"] >= body["jobs"][-1]["score"]
+    assert body["jobs"][0]["affinity"] >= body["jobs"][-1]["affinity"]
 
 
 def test_job_recommendations_unavailable(client):
