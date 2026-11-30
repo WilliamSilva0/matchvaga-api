@@ -1,6 +1,6 @@
 name: Atualizar vagas
 
-# Copia as vagas abertas de backend-br/vagas para o branch "dados" deste repositório.
+# Copia as vagas abertas de comunidades brasileiras no GitHub para o branch "dados" deste repositório.
 # A API lê essa cópia, então não depende do limite da API do GitHub sem autenticação.
 on:
   schedule:
@@ -23,7 +23,9 @@ jobs:
       - name: Baixar vagas abertas
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python scripts/snapshot_jobs.py --repo backend-br/vagas --out "$RUNNER_TEMP/vagas.json"
+        run: >-
+          python scripts/snapshot_jobs.py --out "$RUNNER_TEMP/vagas.json"
+          --repos backend-br/vagas,soujava/vagas-java,phpdevbr/vagas,frontendbr/vagas,react-brasil/vagas,datascience-br/vagas,qa-brasil/vagas,androiddevbr/vagas,CocoaHeadsBrasil/vagas
 
       - name: Publicar no branch "dados" (sem histórico, para não poluir o main)
         env:
