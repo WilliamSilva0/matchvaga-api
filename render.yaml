@@ -1,0 +1,10 @@
+# Blueprint do Render: permite o deploy com um clique (botão "Deploy to Render" no README).
+services:
+  - type: web
+    name: matchvaga-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "30"
