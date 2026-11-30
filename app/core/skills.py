@@ -74,8 +74,8 @@ class SkillExtractor:
 
     def extract(self, text: str) -> set[Skill]:
         """Retorna o conjunto de habilidades mencionadas no texto."""
-        normalized = normalize(text)
-        found = {skill for skill, pattern in self._patterns if pattern.search(normalized)}
+        # Usa os trechos sem sobreposição: "React Native" não conta também como "React".
+        found = {span.skill for span in self._spans(normalize(text))}
         # Repete até estabilizar, para cadeias como NestJS -> Node.js -> (outras).
         while True:
             implied = set().union(*(self._implies.get(s, set()) for s in found)) - found
@@ -86,8 +86,14 @@ class SkillExtractor:
     def find_spans(self, text: str) -> list[SkillSpan]:
         """Posições (no texto original) de cada menção a uma habilidade, sem sobreposição."""
         normalized, index = normalize_with_map(text)
+        return [
+            SkillSpan(start=index[s.start], end=index[s.end - 1] + 1, skill=s.skill) for s in self._spans(normalized)
+        ]
+
+    def _spans(self, normalized: str) -> list[SkillSpan]:
+        """Trechos (no texto normalizado) de cada habilidade, sem sobreposição."""
         spans = [
-            SkillSpan(start=index[m.start()], end=index[m.end() - 1] + 1, skill=skill)
+            SkillSpan(start=m.start(), end=m.end(), skill=skill)
             for skill, pattern in self._patterns
             for m in pattern.finditer(normalized)
         ]
