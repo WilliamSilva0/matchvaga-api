@@ -12,6 +12,7 @@ from app.config import APP_VERSION, Settings
 from app.core.matcher import ResumeJobMatcher
 from app.db.repository import AnalysisRepository
 from app.services.analysis import AnalysisService, build_feedback_generator
+from app.services.jobs import GitHubJobSource
 from app.services.rate_limit import SlidingWindowRateLimiter
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -27,6 +28,7 @@ e recomendações práticas para o candidato.
 - Feedback opcional por LLM (qualquer API compatível com OpenAI), com fallback automático
 - Dados pessoais mascarados antes de qualquer envio externo; o currículo não é armazenado
 - Limite de requisições por IP (rate limiting) nas rotas de escrita
+- Recomendação de vagas reais abertas (github.com/backend-br/vagas), ordenadas pela compatibilidade
 """
 
 
@@ -50,6 +52,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         SlidingWindowRateLimiter(settings.rate_limit_per_minute, window_seconds=60)
         if settings.rate_limit_per_minute > 0
         else None
+    )
+    app.state.job_source = GitHubJobSource(
+        repo=settings.jobs_repo,
+        token=settings.github_token,
+        cache_seconds=settings.jobs_cache_seconds,
     )
     app.include_router(router)
 
