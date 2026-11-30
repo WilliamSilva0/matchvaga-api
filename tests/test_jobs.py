@@ -170,3 +170,47 @@ def test_token_is_sent_when_configured():
     fake = FakeGitHub([(200, [], {})])
     GitHubJobSource(token="abc", fetch=fake).feed()
     assert fake.calls[0]["headers"]["Authorization"] == "Bearer abc"
+
+
+SNAPSHOT = "https://raw.githubusercontent.com/usuario/matchvaga-api/dados/vagas.json"
+
+
+class RoutedGitHub:
+    """Fake que responde de acordo com a URL (cópia ou API)."""
+
+    def __init__(self, routes):
+        self.routes = routes
+        self.calls = []
+
+    def __call__(self, url, headers, timeout):
+        self.calls.append(url)
+        response = self.routes["snapshot" if url == SNAPSHOT else "api"]
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+
+def test_snapshot_is_the_primary_source():
+    fake = RoutedGitHub({"snapshot": (200, ISSUES[:2], {}), "api": (200, ISSUES, {})})
+    feed = GitHubJobSource(snapshot_url=SNAPSHOT, fetch=fake).feed()
+    assert fake.calls == [SNAPSHOT]  # a API nem foi chamada
+    assert [p.id for p in feed.postings] == [1, 2]
+
+
+def test_falls_back_to_api_when_snapshot_fails():
+    fake = RoutedGitHub({"snapshot": TimeoutError("sem cópia"), "api": (200, ISSUES, {})})
+    feed = GitHubJobSource(snapshot_url=SNAPSHOT, fetch=fake).feed()
+    assert fake.calls[0] == SNAPSHOT and "api.github.com" in fake.calls[1]
+    assert len(feed.postings) == 4
+
+
+def test_raises_when_every_source_fails():
+    fake = RoutedGitHub({"snapshot": TimeoutError("x"), "api": PermissionError("403 rate limit")})
+    with pytest.raises(JobSourceError):
+        GitHubJobSource(snapshot_url=SNAPSHOT, fetch=fake).feed()
+
+
+def test_token_is_not_sent_to_the_snapshot():
+    fake = FakeGitHub([(200, [], {})])
+    GitHubJobSource(token="abc", snapshot_url=SNAPSHOT, fetch=fake).feed()
+    assert "Authorization" not in fake.calls[0]["headers"]
