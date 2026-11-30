@@ -12,6 +12,7 @@ flowchart TB
         AS[AnalysisService]
         PDF[pdf.py]
         RL[rate_limit.py]
+        JOBS[jobs.py<br/>vagas do GitHub + cache]
     end
     subgraph CORE["core/ — motor de IA (Python puro)"]
         M[ResumeJobMatcher] --> SK[SkillExtractor]
@@ -25,6 +26,9 @@ flowchart TB
     R --> AS
     R --> PDF
     D --> RL
+    R --> JOBS
+    JOBS --> M
+    JOBS -.HTTPS + ETag.-> GH[(api.github.com<br/>backend-br/vagas)]
     CLI[cli.py] --> M
     AS --> M
     AS --> FB
@@ -46,6 +50,8 @@ banco. Por isso o motor pode ser testado sem servidor e reaproveitado em outro c
 | Mascarar dados pessoais e não salvar o currículo | LGPD: um LLM não precisa do CPF do candidato para avaliar habilidades técnicas. | Salvar tudo "para depois": risco sem benefício. |
 | `sqlite3` com SQL escrito à mão | Zero infraestrutura, e o SQL fica visível (com *placeholders* contra SQL injection). | ORM (SQLAlchemy): faz sentido quando o modelo de dados crescer. |
 | Rate limiting próprio (janela deslizante) | Poucas linhas, sem dependência, com relógio injetável para testar sem `sleep`. | Biblioteca pronta (`slowapi`): ótima, mas esconde o algoritmo. Com vários servidores, o estado iria para o Redis. |
+| Vagas de github.com/backend-br/vagas | Fonte pública e mantida pela comunidade, acessível por API oficial, com labels de nível e tecnologia. | Coletar vagas de LinkedIn/Indeed: proibido pelos termos de uso desses sites. |
+| Cache de 30 min + ETag + fallback | Sem autenticação a API do GitHub permite 60 req/hora; respostas 304 não contam no limite; se o GitHub cair, a página continua funcionando. | Buscar a cada requisição: estouraria o limite em minutos. |
 | CLI reaproveitando o motor | Prova que a regra de negócio é independente do HTTP: o mesmo código roda no terminal. | Duplicar lógica num script à parte. |
 | Application factory (`create_app`) | Cada teste cria uma app isolada com seu próprio banco temporário. | App global única: testes compartilhariam estado. |
 
