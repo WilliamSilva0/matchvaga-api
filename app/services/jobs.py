@@ -11,6 +11,9 @@ Cuidados de engenharia:
   resposta NÃO conta no limite.
 - Se o GitHub falhar, devolvemos o último resultado bom marcado como "stale"
   (desatualizado) em vez de quebrar a página.
+- Fonte principal: uma cópia das vagas gerada pelo GitHub Actions a cada 6 h
+  (scripts/snapshot_jobs.py), porque servidores gratuitos compartilham IP e o
+  limite de 60 req/hora da API sem autenticação acaba rápido.
 """
 
 from __future__ import annotations
@@ -133,10 +136,18 @@ def _parse_issue(issue: dict) -> JobPosting | None:
 
 
 class GitHubJobSource:
+    """Busca as vagas, com cache, em duas fontes, na ordem:
+
+    1. Cópia (snapshot) gerada a cada 6 h pelo GitHub Actions deste projeto e lida
+       pelo raw.githubusercontent.com, que não tem o limite da API sem autenticação.
+    2. A própria API do GitHub, se a cópia não estiver disponível.
+    """
+
     def __init__(
         self,
         repo: str = "backend-br/vagas",
         token: str | None = None,
+        snapshot_url: str | None = None,
         cache_seconds: float = 1800,
         max_items: int = 100,
         timeout: float = 10.0,
@@ -145,6 +156,7 @@ class GitHubJobSource:
     ) -> None:
         self.repo = repo
         self.token = token
+        self.snapshot_url = snapshot_url
         self.cache_seconds = cache_seconds
         self.max_items = min(max_items, 100)  # limite por página da API
         self.timeout = timeout
@@ -152,7 +164,8 @@ class GitHubJobSource:
         self._clock = clock
         self._lock = threading.Lock()
         self._postings: list[JobPosting] | None = None
-        self._etag: str | None = None
+        self._etags: dict[str, str] = {}
+        self._last_url: str | None = None
         self._fetched_at: str | None = None
         self._expires_at = 0.0
 
@@ -160,12 +173,22 @@ class GitHubJobSource:
     def source(self) -> str:
         return f"github.com/{self.repo}"
 
-    def _headers(self) -> dict:
+    @property
+    def api_url(self) -> str:
+        return (
+            f"https://api.github.com/repos/{self.repo}/issues"
+            f"?state=open&sort=created&direction=desc&per_page={self.max_items}"
+        )
+
+    def _urls(self) -> list[str]:
+        return [url for url in (self.snapshot_url, self.api_url) if url]
+
+    def _headers(self, url: str) -> dict:
         headers = {"Accept": "application/vnd.github+json", "User-Agent": "matchvaga-api"}
-        if self.token:
+        if self.token and url == self.api_url:
             headers["Authorization"] = f"Bearer {self.token}"
-        if self._etag and self._postings is not None:
-            headers["If-None-Match"] = self._etag
+        if url in self._etags and self._postings is not None and url == self._last_url:
+            headers["If-None-Match"] = self._etags[url]
         return headers
 
     def feed(self) -> JobFeed:
@@ -174,27 +197,28 @@ class GitHubJobSource:
             if self._postings is not None and now < self._expires_at:
                 return self._snapshot(stale=False)
 
-            url = (
-                f"https://api.github.com/repos/{self.repo}/issues"
-                f"?state=open&sort=created&direction=desc&per_page={self.max_items}"
-            )
-            try:
-                status, data, headers = self._fetch(url, self._headers(), self.timeout)
-                if status == 304 and self._postings is not None:
-                    logger.info("Vagas sem mudanças (304), cache renovado")
-                else:
-                    postings = [p for p in map(_parse_issue, data) if p is not None]
-                    self._postings = postings
-                    self._etag = headers.get("ETag") or headers.get("etag")
-                    self._fetched_at = datetime.now(UTC).isoformat()
-                    logger.info("Vagas atualizadas: %d abertas", len(postings))
-                self._expires_at = now + self.cache_seconds
-                return self._snapshot(stale=False)
-            except Exception as exc:  # rede, limite da API, JSON inválido...
-                if self._postings is not None:
-                    logger.warning("Falha ao atualizar vagas, usando cache: %s", exc)
-                    return self._snapshot(stale=True)
-                raise JobSourceError("Não foi possível buscar as vagas no GitHub.") from exc
+            for url in self._urls():
+                try:
+                    status, data, headers = self._fetch(url, self._headers(url), self.timeout)
+                    if status == 304 and self._postings is not None:
+                        logger.info("Vagas sem mudanças (304) em %s", url)
+                    else:
+                        self._postings = [p for p in map(_parse_issue, data) if p is not None]
+                        etag = headers.get("ETag") or headers.get("etag")
+                        if etag:
+                            self._etags[url] = etag
+                        self._fetched_at = datetime.now(UTC).isoformat()
+                        logger.info("Vagas atualizadas de %s: %d abertas", url, len(self._postings))
+                    self._last_url = url
+                    self._expires_at = now + self.cache_seconds
+                    return self._snapshot(stale=False)
+                except Exception as exc:  # rede, limite da API, JSON inválido...
+                    logger.warning("Falha ao buscar vagas em %s: %r", url, exc)
+
+            if self._postings is not None:
+                logger.warning("Usando vagas do cache (desatualizadas)")
+                return self._snapshot(stale=True)
+            raise JobSourceError("Não foi possível buscar as vagas no GitHub.")
 
     def _snapshot(self, stale: bool) -> JobFeed:
         return JobFeed(
