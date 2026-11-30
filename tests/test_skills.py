@@ -72,3 +72,20 @@ def test_find_spans_maps_to_original_text_with_accents(extractor):
 def test_find_spans_keeps_longest_overlap(extractor):
     spans = extractor.find_spans("Back-end com node.js")
     assert [(s.skill.name) for s in spans] == ["Node.js"]  # sem o "js" de JavaScript por dentro
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("App em Flutter com Firebase", {"Flutter", "Dart", "Firebase"}),
+        ("Automação de testes com Cypress e Postman", {"Cypress", "Testes de API"}),
+        ("Pipelines com Airflow e dbt", {"Airflow", "dbt"}),
+        ("Monitoramento com Grafana e Prometheus", {"Observabilidade"}),
+    ],
+)
+def test_new_areas(extractor, text, expected):
+    assert expected <= names(extractor, text)
+
+
+def test_rails_word_alone_is_not_ruby_on_rails(extractor):
+    assert "Ruby on Rails" not in names(extractor, "Trabalho com trilhos (rails) ferroviários")
