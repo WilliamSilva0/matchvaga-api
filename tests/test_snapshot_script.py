@@ -30,3 +30,8 @@ def test_slim_keeps_only_needed_fields_in_github_format():
 
 def test_slim_skips_pull_requests():
     assert snapshot_jobs.slim({"pull_request": {}, "labels": []}) is None
+
+
+def test_slim_records_the_repo():
+    issue = {"number": 1, "title": "t", "html_url": "u", "body": "", "created_at": "c", "labels": []}
+    assert snapshot_jobs.slim(issue, "soujava/vagas-java")["repo"] == "soujava/vagas-java"

@@ -232,3 +232,25 @@ def test_brazil_only_filter(matcher):
     mx = JobPosting(2, "[Cidade do México, México] Dev Python", "", "Python e SQL", (), "2026-01-01")
     titles = {j["title"] for j in recommend_jobs(matcher, RESUME, [br, mx], brazil_only=True)}
     assert titles == {"[Recife, PE] Dev Python"}
+
+
+def test_multiple_repos_and_one_failing():
+    def fetch(url, headers, timeout):
+        if "soujava" in url:
+            return 200, [issue(50, "[São Paulo, SP] Dev Java", "Java e Spring Boot", ["Júnior"])], {}
+        if "frontendbr" in url:
+            raise TimeoutError("fora do ar")
+        return 200, ISSUES, {}
+
+    source = GitHubJobSource(repos=["backend-br/vagas", "soujava/vagas-java", "frontendbr/vagas"], fetch=fetch)
+    feed = source.feed()
+    by_id = {p.id: p for p in feed.postings}
+    assert 50 in by_id and by_id[50].community == "soujava"
+    assert by_id[1].community == "backend-br"
+    assert len(feed.postings) == 5  # 4 do backend-br + 1 do soujava; frontendbr falhou sem derrubar os outros
+
+
+def test_snapshot_keeps_repo_of_each_posting():
+    data = [dict(issue(9, "Vaga PHP", "PHP", []), repo="phpdevbr/vagas")]
+    feed = GitHubJobSource(snapshot_url=SNAPSHOT, fetch=RoutedGitHub({"snapshot": (200, data, {})})).feed()
+    assert feed.postings[0].community == "phpdevbr"
