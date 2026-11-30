@@ -103,11 +103,15 @@ class RuleBasedFeedback:
 PostJSON = Callable[[str, dict, dict, float], dict]
 
 
+_USER_AGENT = "MatchVaga/1.3 (+https://github.com/WilliamSilva0/matchvaga-api)"
+
+
 def _urllib_post_json(url: str, payload: dict, headers: dict, timeout: float) -> dict:
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", **headers},
+        # Alguns provedores (ex.: Groq, atrás do Cloudflare) recusam o User-Agent padrão do urllib.
+        headers={"Content-Type": "application/json", "User-Agent": _USER_AGENT, **headers},
         method="POST",
     )
     with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 (URL vem da config)
