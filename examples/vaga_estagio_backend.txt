@@ -1,0 +1,26 @@
+Estágio em Desenvolvimento Back-end (Python + IA)
+
+Sobre a vaga
+Você vai apoiar o time na construção de APIs REST que integram modelos de IA aos nossos produtos.
+
+Responsabilidades
+- Desenvolver e manter endpoints em Python com FastAPI
+- Escrever testes automatizados
+- Participar das cerimônias do time (Scrum)
+
+Requisitos
+- Cursando Ciência da Computação, Sistemas de Informação ou áreas afins
+- Conhecimento em Python e SQL
+- Noções de Git e lógica de programação
+- Vontade de aprender e boa comunicação
+
+Diferenciais
+- Docker
+- Experiência com LLMs ou APIs de IA (OpenAI, Anthropic)
+- Inglês técnico para leitura
+- Conhecimento em PostgreSQL será um diferencial
+
+Benefícios
+- Bolsa-auxílio + vale-transporte
+- Auxílio para curso de inglês
+- Horário flexível para conciliar com a faculdade

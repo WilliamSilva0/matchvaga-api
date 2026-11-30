@@ -1,0 +1,19 @@
+Ana Exemplo
+Estudante de Ciência da Computação — 3º período
+ana.exemplo@email.com | (83) 99999-0000
+github.com/ana-exemplo | linkedin.com/in/ana-exemplo
+
+RESUMO
+Estudante apaixonada por back-end e inteligência artificial, buscando o primeiro estágio.
+
+PROJETOS
+- API de lista de tarefas em Python com FastAPI, banco SQLite e consultas SQL.
+  Testes automatizados com pytest e versionamento com Git/GitHub.
+- Chatbot acadêmico que usa a API da OpenAI para responder dúvidas sobre o calendário da faculdade.
+
+FORMAÇÃO
+Bacharelado em Ciência da Computação (2025 - 2028)
+
+HABILIDADES
+Python, SQL, Git, lógica de programação, HTML, CSS, trabalho em equipe e comunicação.
+Inglês intermediário (leitura de documentação).

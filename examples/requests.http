@@ -1,0 +1,23 @@
+### Saúde da API
+GET http://localhost:8000/health
+
+### Analisar currículo x vaga
+POST http://localhost:8000/api/v1/analyses
+Content-Type: application/json
+
+{
+  "resume_text": "Estudante de Ciência da Computação. Projetos: API em Python com FastAPI e SQLite, testes com pytest, Git. Inglês intermediário.",
+  "job_description": "Estágio Back-end\nRequisitos:\n- Python e SQL\n- Git\nDiferenciais:\n- Docker\n- LLMs"
+}
+
+### Extrair habilidades de um texto
+POST http://localhost:8000/api/v1/skills/extract
+Content-Type: application/json
+
+{ "text": "Experiência com Python, Django, PostgreSQL, Docker e AWS" }
+
+### Histórico
+GET http://localhost:8000/api/v1/analyses?limit=5
+
+### Estatísticas
+GET http://localhost:8000/api/v1/stats
