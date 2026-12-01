@@ -17,6 +17,7 @@ class Settings:
     llm_model: str | None = None
     llm_base_url: str = "https://api.openai.com/v1"
     llm_timeout_seconds: float = 20.0
+    llm_reasoning_effort: str | None = None
     rate_limit_per_minute: int = 30  # requisições POST por IP por minuto; 0 desativa
     # Repositórios públicos de vagas (issues) de comunidades brasileiras
     jobs_repos: tuple[str, ...] = (
@@ -49,6 +50,7 @@ class Settings:
             llm_model=os.getenv("LLM_MODEL") or None,
             llm_base_url=os.getenv("LLM_BASE_URL", cls.llm_base_url),
             llm_timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", cls.llm_timeout_seconds)),
+            llm_reasoning_effort=os.getenv("LLM_REASONING_EFFORT") or None,
             rate_limit_per_minute=int(os.getenv("RATE_LIMIT_PER_MINUTE", cls.rate_limit_per_minute)),
             jobs_repos=tuple(r.strip() for r in os.getenv("JOBS_REPOS", "").split(",") if r.strip()) or cls.jobs_repos,
             jobs_cache_seconds=int(os.getenv("JOBS_CACHE_SECONDS", cls.jobs_cache_seconds)),
