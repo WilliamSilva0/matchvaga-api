@@ -83,3 +83,58 @@ def test_http_request_sends_custom_user_agent(monkeypatch):
     }
     assert seen["ua"].startswith("MatchVaga/")
     assert seen["auth"] == "Bearer k"
+
+
+def _http_error(code):
+    import urllib.error
+
+    return urllib.error.HTTPError("https://x", code, "erro", {}, None)
+
+
+def _flaky_llm(errors: list, content: str, calls: list):
+    """Levanta os erros da lista, um por chamada; depois responde normalmente."""
+
+    def post_json(url, payload, headers, timeout):
+        calls.append(payload)
+        if errors:
+            raise errors.pop(0)
+        return {"choices": [{"message": {"content": content}}]}
+
+    return post_json
+
+
+def test_llm_retries_once_when_overloaded(result, example_resume, example_job):
+    calls: list = []
+    answer = json.dumps({"summary": "Bom perfil.", "recommendations": ["Estude Docker."]})
+    llm = LLMFeedback(api_key="k", model="m", retry_delay=0, post_json=_flaky_llm([_http_error(503)], answer, calls))
+    feedback = llm.generate(result, example_resume, example_job)
+    assert feedback.source == "llm"
+    assert len(calls) == 2
+
+
+def test_llm_does_not_retry_auth_errors(result, example_resume, example_job):
+    calls: list = []
+    llm = LLMFeedback(api_key="k", model="m", retry_delay=0, post_json=_flaky_llm([_http_error(401)], "{}", calls))
+    assert llm.generate(result, example_resume, example_job).source == "rules"
+    assert len(calls) == 1
+
+
+def test_llm_gives_up_after_second_overload(result, example_resume, example_job):
+    calls: list = []
+    errors = [_http_error(503), _http_error(503)]
+    llm = LLMFeedback(api_key="k", model="m", retry_delay=0, post_json=_flaky_llm(errors, "{}", calls))
+    assert llm.generate(result, example_resume, example_job).source == "rules"
+    assert len(calls) == 2
+
+
+def test_reasoning_effort_is_sent_only_when_configured(result, example_resume, example_job):
+    answer = json.dumps({"summary": "Ok.", "recommendations": []})
+    calls: list = []
+    LLMFeedback(api_key="k", model="m", post_json=_fake_llm(answer, calls)).generate(
+        result, example_resume, example_job
+    )
+    LLMFeedback(api_key="k", model="m", reasoning_effort="minimal", post_json=_fake_llm(answer, calls)).generate(
+        result, example_resume, example_job
+    )
+    assert "reasoning_effort" not in calls[0]["payload"]
+    assert calls[1]["payload"]["reasoning_effort"] == "minimal"
