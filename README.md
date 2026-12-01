@@ -127,7 +127,8 @@ que tem plano gratuito e API compatível com a da OpenAI (a chave sai no Google 
 ```env
 LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
 LLM_API_KEY=sua_chave_do_ai_studio
-LLM_MODEL=gemini-flash-latest
+LLM_MODEL=gemini-flash-lite-latest
+LLM_REASONING_EFFORT=low   # modelos que "pensam" respondem bem mais rápido assim
 LLM_TIMEOUT_SECONDS=30
 ```
 

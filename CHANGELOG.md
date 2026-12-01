@@ -10,7 +10,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
   `apply_kind`.
 
 ### Alterado
-- Demo online usa o Google Gemini (`gemini-flash-latest`, plano gratuito) para o feedback com IA, no lugar da Groq.
+- Demo online usa o Google Gemini (`gemini-flash-lite-latest`, plano gratuito) para o feedback com IA, no lugar da Groq.
+- `LLM_REASONING_EFFORT` (opcional) para modelos que "pensam" responderem rápido; nova tentativa automática
+  quando o LLM responde 429 ou 5xx (serviço sobrecarregado), antes de cair no feedback por regras.
 
 ## [1.3.0] - 2026-11-30
 

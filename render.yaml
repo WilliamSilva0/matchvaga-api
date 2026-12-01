@@ -17,7 +17,9 @@ services:
       - key: LLM_BASE_URL
         value: https://generativelanguage.googleapis.com/v1beta/openai
       - key: LLM_MODEL
-        value: gemini-flash-latest
+        value: gemini-flash-lite-latest
+      - key: LLM_REASONING_EFFORT
+        value: low
       - key: LLM_TIMEOUT_SECONDS
         value: "30"
       - key: LLM_API_KEY
