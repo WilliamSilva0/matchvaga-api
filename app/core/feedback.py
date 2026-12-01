@@ -3,7 +3,7 @@
 Padrão de projeto Strategy: a API depende só da interface `FeedbackGenerator`.
 - `RuleBasedFeedback`: regras determinísticas, grátis e offline (padrão).
 - `LLMFeedback`: usa um LLM por qualquer API compatível com OpenAI
-  (OpenAI, Groq, OpenRouter, Ollama local...). Se o LLM falhar, cai
+  (OpenAI, Gemini, Groq, OpenRouter, Ollama local...). Se o LLM falhar, cai
   automaticamente no feedback por regras — a API nunca fica fora do ar por isso.
 """
 
@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
+import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -138,6 +140,8 @@ class LLMFeedback:
         timeout: float = 20.0,
         fallback: FeedbackGenerator | None = None,
         post_json: PostJSON = _urllib_post_json,
+        reasoning_effort: str | None = None,
+        retry_delay: float = 1.5,
     ) -> None:
         self.api_key = api_key
         self.model = model
@@ -145,6 +149,9 @@ class LLMFeedback:
         self.timeout = timeout
         self.fallback = fallback or RuleBasedFeedback()
         self._post_json = post_json
+        # Modelos que "pensam" (ex.: Gemini 3) ficam lentos; "minimal"/"low" deixa a resposta rápida.
+        self.reasoning_effort = reasoning_effort
+        self.retry_delay = retry_delay
 
     def _build_messages(self, result: MatchResult, resume_text: str, job_text: str) -> list[dict]:
         analysis = json.dumps(result.to_dict(), ensure_ascii=False)
@@ -177,11 +184,25 @@ class LLMFeedback:
             "messages": self._build_messages(result, resume_text, job_text),
             "temperature": 0.3,
         }
+        if self.reasoning_effort:
+            payload["reasoning_effort"] = self.reasoning_effort
         try:
-            data = self._post_json(self.url, payload, {"Authorization": f"Bearer {self.api_key}"}, self.timeout)
+            data = self._call(payload)
             content = data["choices"][0]["message"]["content"]
             summary, recs = self._parse(content)
         except Exception as exc:  # qualquer falha externa -> fallback seguro
             logger.warning("LLM indisponível, usando feedback por regras: %s", exc)
             return self.fallback.generate(result, resume_text, job_text)
         return Feedback(source="llm", summary=summary, recommendations=recs)
+
+    def _call(self, payload: dict) -> dict:
+        """Chama o LLM; tenta de novo uma vez se o serviço estiver sobrecarregado (429/5xx)."""
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        try:
+            return self._post_json(self.url, payload, headers, self.timeout)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 429 and exc.code < 500:
+                raise
+            logger.info("LLM respondeu %s; tentando de novo", exc.code)
+            time.sleep(self.retry_delay)
+            return self._post_json(self.url, payload, headers, self.timeout)
