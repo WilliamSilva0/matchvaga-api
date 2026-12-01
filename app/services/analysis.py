@@ -22,6 +22,7 @@ def build_feedback_generator(settings: Settings) -> FeedbackGenerator:
             model=settings.llm_model,
             base_url=settings.llm_base_url,
             timeout=settings.llm_timeout_seconds,
+            reasoning_effort=settings.llm_reasoning_effort,
         )
     return RuleBasedFeedback()
 
